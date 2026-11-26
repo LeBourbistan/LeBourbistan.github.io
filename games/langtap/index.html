@@ -19,26 +19,34 @@
       <div id="sousTitre"><span id="date"></span><span class="sep">·</span><span id="difficulte"></span></div>
     </div>
     <nav id="nav">
-      <button class="navbt" id="btinfo" title="Infos"><span class="lbl info-i">i</span></button>
+      <button class="navbt" id="btinfo"><span class="lbl" id="lblinfo">Infos</span></button>
       <button class="navbt" id="btstats"><span class="lbl" id="lblstats">Stats</span></button>
       <button class="navbt" id="btlang"><span class="lbl drapeau" id="drapeau">🇬🇧</span></button>
-      <button class="navbt mobile-seul" id="btsocial" title="Mode réseaux sociaux"><span class="lbl"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2.2l4.3-2.6A1 1 0 0 1 22 7.5v9a1 1 0 0 1-1.7.9L16 14.8V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span></button>
+      <button class="navbt mobile-seul cache" id="btsocial" title="Mode réseaux sociaux"><span class="lbl"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2.2l4.3-2.6A1 1 0 0 1 22 7.5v9a1 1 0 0 1-1.7.9L16 14.8V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span></button>
     </nav>
+    <button class="hamburger" id="btmenu" aria-label="Menu"><span></span><span></span><span></span></button>
   </header>
+  <!-- menu mobile plein écran, comme sur le site -->
+  <div id="menuMobile" class="cache">
+    <button class="menu-fermer" id="btmenuFermer" aria-label="Fermer">✕</button>
+    <button class="menu-item" id="mInfo"></button>
+    <button class="menu-item" id="mStats"></button>
+    <button class="menu-item" id="mLang"></button>
+    <button class="menu-item" id="mSocial"></button>
+  </div>
 
   <!-- ===== zone réservée au mode réseaux sociaux ===== -->
-  <div id="socialHaut"><button id="btquitterSocial">✕ <span id="lblquitter">Quitter le mode réseaux</span></button></div>
-  <div id="webcam"><video id="video" autoplay playsinline muted></video><div id="webcamMsg"></div></div>
+  <div id="webcam"><video id="video" autoplay playsinline muted></video><div id="webcamMsg"></div><button id="btquitterSocial" aria-label="Quitter le mode réseaux">✕</button></div>
   <div id="marque"><img src="assets/bourbistan.png" alt=""><span class="mq-titre">LangTap <span id="mqNumero"></span></span><span class="mq-date" id="mqDate"></span><span class="mq-url">lebourbistan.com</span></div>
 
   <!-- ===== bandeau de jeu ===== -->
   <section id="bandeau">
     <div id="phrasesBloc">
-      <div id="ligneMobile"><span id="lmInfo"></span><span id="lmScore"></span></div>
+      <div id="ligneMobile"><span id="lmInfo"></span><span id="phNav"><button id="phPrec" aria-label="Phrase précédente">‹</button><span id="phNum"></span><button id="phSuiv" aria-label="Phrase suivante">›</button></span></div>
       <div id="phrases"></div>
     </div>
     <div id="indices">
-      <div id="lblindices" class="lbl-indices">Indices</div>
+      <button id="lblindices" class="lbl-indices">Indices</button>
       <button class="indice" id="btTrad"><span class="i-nom"></span><span class="i-cout"></span></button>
       <button class="indice" id="btFam"><span class="i-nom"></span><span class="i-cout"></span></button>
       <button class="indice" id="btNom"><span class="i-nom"></span><span class="i-cout"></span></button>
@@ -48,7 +56,7 @@
   <!-- ===== carte ===== -->
   <main id="scene">
     <div id="mer"><div class="couche c1"></div><div class="couche c2"></div></div>
-    <svg id="carte"></svg>
+    <canvas id="carte"></canvas>
     <div id="scoreCapsule">
       <svg viewBox="0 0 64 64" class="anneau"><circle cx="32" cy="32" r="27" class="a-fond"/><circle cx="32" cy="32" r="27" class="a-val" id="anneauVal"/></svg>
       <div class="sc-txt"><div class="sc-lbl">SCORE</div><div class="sc-num" id="scoreNum">0</div></div>
