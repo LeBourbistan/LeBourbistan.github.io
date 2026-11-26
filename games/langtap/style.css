@@ -22,7 +22,12 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 button:disabled { cursor: default; }
 .cache { display: none !important; }
 
-#app { display: grid; grid-template-rows: auto auto 1fr; height: 100vh; height: 100dvh; overflow: hidden; }
+/* la carte occupe tout l'écran sous l'en-tête ; phrases, indices, score et boutons flottent par-dessus en verre */
+#app { display: grid; grid-template-rows: auto 1fr; grid-template-areas: 'entete' 'jeu'; height: 100vh; height: 100dvh; overflow: hidden; }
+#entete { grid-area: entete; }
+#bandeau, #scene { grid-area: jeu; }
+#bandeau { z-index: 3; align-self: start; pointer-events: none; }
+#bandeau > * { pointer-events: auto; }
 
 /* ===== en-tête ===== */
 #entete { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 60px; padding: 0 2rem; background: var(--noir); border-bottom: 1px solid #222; }
@@ -52,12 +57,12 @@ button.lbl-indices { text-align: left; cursor: default; }
 #phNav { display: none; }
 
 /* ===== bandeau ===== */
-#bandeau { display: grid; grid-template-columns: 1fr 330px; gap: 16px; padding: 16px 20px; background: var(--panneau); border-bottom: 1px solid #222; }
+#bandeau { display: grid; grid-template-columns: 1fr 330px; gap: 16px; padding: 16px 20px; align-items: start; }
 #cartouche { background: var(--carte); border-radius: var(--rayon); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; }
 .c-round { font-size: 12px; font-weight: 600; letter-spacing: .16em; color: var(--gris); }
 .c-niv { font-family: var(--serif); font-size: 28px; font-weight: 700; line-height: 1.05; text-align: center; }
 .c-pts { font-size: 14px; color: var(--accent); font-weight: 600; letter-spacing: .04em; }
-#phrasesBloc { background: var(--carte); border-radius: var(--rayon); padding: 16px 22px; max-height: 32vh; overflow: auto; }
+#phrasesBloc { background: rgba(16,16,20,.74); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 8px 30px rgba(0,0,0,.25); border-radius: var(--rayon); padding: 16px 22px; max-height: 32vh; overflow: auto; }
 #ligneMobile { display: none; }
 .phrase + .phrase { margin-top: 12px; padding-top: 12px; border-top: 1px solid #2c2c33; }
 .ph-t { font-size: 23px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
@@ -65,19 +70,19 @@ button.lbl-indices { text-align: left; cursor: default; }
 .ph-tr { font-size: 15px; color: var(--accent-doux); margin-top: 4px; }
 .ph-tr::before { content: '↳ '; opacity: .6; }
 #indices { display: flex; flex-direction: column; gap: 8px; }
-.lbl-indices { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
-.indice { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 11px 14px; border-radius: 10px; background: var(--carte); font-size: 14px; font-weight: 500; transition: background .2s, transform .1s; }
-.indice:hover:not(:disabled) { background: var(--carte2); }
+.lbl-indices { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #e8e4da; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.indice { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 11px 14px; border-radius: 10px; background: var(--verre); -webkit-backdrop-filter: blur(12px) saturate(150%); backdrop-filter: blur(12px) saturate(150%); border: 1px solid rgba(255,255,255,.12); font-size: 14px; font-weight: 500; transition: background .2s, transform .1s; }
+.indice:hover:not(:disabled) { background: rgba(40,40,48,.7); }
 .indice:active:not(:disabled) { transform: scale(.98); }
 .i-cout { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
 .i-cout.gratuit, .indice.revele .i-cout.gratuit { color: var(--juste); }
-.indice.revele { background: #2a1f1b; cursor: default; }
+.indice.revele { background: rgba(48,34,28,.72); }
 .indice.revele .i-nom { color: var(--texte); }
 .indice.revele .i-cout { color: var(--gris); }
 .indice:disabled:not(.revele) { opacity: .4; }
 
 /* ===== scène : mer + carte ===== */
-#scene { position: relative; overflow: hidden; min-height: 0; margin: 0 20px 20px; border-radius: var(--rayon); }
+#scene { position: relative; overflow: hidden; min-height: 0; }
 #app { background: var(--panneau); }
 #mer { position: absolute; inset: 0; overflow: hidden; background: #1d4560; }
 #mer .couche { position: absolute; inset: -12%; background: url(assets/mer.jpg) center / cover; }
@@ -106,7 +111,7 @@ button.lbl-indices { text-align: left; cursor: default; }
 .clic-point { fill: var(--accent); stroke: #111; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 
 /* capsule de score */
-#scoreCapsule { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; background: var(--verre); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); border: 1px solid rgba(255,255,255,.14); border-radius: 40px; box-shadow: 0 4px 20px rgba(0,0,0,.18); }
+#scoreCapsule { position: absolute; bottom: 22px; left: 20px; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; background: var(--verre); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); border: 1px solid rgba(255,255,255,.14); border-radius: 40px; box-shadow: 0 4px 20px rgba(0,0,0,.18); }
 .anneau { width: 52px; height: 52px; transform: rotate(-90deg); }
 .a-fond { fill: none; stroke: #2b2b31; stroke-width: 6; }
 .a-val { fill: none; stroke: #ff5a36; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 169.6; stroke-dashoffset: 169.6; transition: stroke-dashoffset .8s ease, stroke .8s ease; }
@@ -130,11 +135,11 @@ button.lbl-indices { text-align: left; cursor: default; }
 #paysClic::before { content: ''; position: absolute; top: 50%; left: -18px; width: 16px; height: 1.5px; background: rgba(255,255,255,.85); }
 #paysClic.gauche { transform: translate(calc(-100% - 26px), -50%); }
 #paysClic.gauche::before { left: auto; right: -18px; }
-/* bouton Valider en verre dépoli, teinté bleu quand il est actif */
+/* bouton Valider : même verre que la capsule de score quand il est actif ; grisé tant qu'aucun lieu n'est choisi */
 #btValider { min-width: 240px; padding: 14px 28px; border-radius: 40px; color: #fff; font-weight: 600; font-size: 17px; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px 2px rgba(0,0,0,.35);
-  background: rgba(70, 140, 255, .42); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); border: 1px solid rgba(255,255,255,.3); box-shadow: 0 6px 24px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.25); transition: transform .1s, background .2s, opacity .2s; }
-#btValider:hover:not(:disabled) { background: rgba(70, 140, 255, .58); }
-#btValider:disabled { background: var(--verre); opacity: .7; color: rgba(255,255,255,.6); }
+  background: var(--verre); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 6px 24px rgba(0,0,0,.25); transition: transform .1s, background .2s, opacity .2s, color .2s; }
+#btValider:hover:not(:disabled) { background: rgba(30,30,36,.7); }
+#btValider:disabled { background: rgba(18,18,22,.22); border-color: rgba(255,255,255,.1); color: rgba(255,255,255,.4); box-shadow: none; }
 #btValider:active:not(:disabled) { transform: scale(.97); }
 
 /* résultat de manche */
@@ -185,10 +190,10 @@ button.lbl-indices { text-align: left; cursor: default; }
   #sousTitre { display: block; font-size: 11px; margin-top: 2px; }
   #nav { display: none; }
   .hamburger { display: flex; }
-  #bandeau { grid-template-columns: 1fr; gap: 8px; padding: 8px 10px 10px; }
+  #bandeau { grid-template-columns: 1fr; gap: 6px; padding: 8px 10px 0; }
   #cartouche { display: none; }
   #phrasesBloc { padding: 8px 14px 10px; max-height: 24vh; }
-  #scene { margin: 0 8px 8px; }
+
   .sc-niv { font-size: 16px; }
   .sc-round { padding-left: 8px; }
   #ligneMobile { display: flex; justify-content: flex-end; font-size: 11px; color: var(--gris); letter-spacing: .03em; margin-bottom: 2px; }
@@ -207,7 +212,7 @@ button.lbl-indices { text-align: left; cursor: default; }
   .lbl-indices { grid-column: 1 / -1; font-size: 10px; }
   .indice { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 10px; font-size: 12px; line-height: 1.25; }
   .i-cout { font-size: 11px; }
-  #scoreCapsule { top: 8px; left: 8px; padding: 5px 12px 5px 5px; gap: 8px; }
+  #scoreCapsule { top: auto; bottom: 80px; left: 10px; padding: 5px 12px 5px 5px; gap: 8px; }
   .anneau { width: 38px; height: 38px; }
   .sc-num { font-size: 20px; }
   #actions { left: 10px; right: 10px; bottom: 12px; transform: none; }
@@ -221,7 +226,9 @@ button.lbl-indices { text-align: left; cursor: default; }
 
 /* ===== mode réseaux sociaux (vertical 9:16, mobile) ===== */
 body.social #entete { display: none; }
-body.social #app { grid-template-rows: 30dvh auto auto 1fr; }
+body.social #app { grid-template-rows: 30dvh auto 1fr; grid-template-areas: 'cam' 'marque' 'jeu'; }
+body.social #webcam { grid-area: cam; }
+body.social #marque { grid-area: marque; }
 body.social #app::after { content: ''; }   /* la dernière rangée (zone masquée par la légende TikTok) reste vide */
 #btquitterSocial { position: absolute; top: 10px; right: 10px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; font-size: 16px; color: #fff; background: rgba(0,0,0,.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 body.social #webcam { display: block; position: relative; margin: 12px 12px 0; border-radius: 16px; overflow: hidden; background: #1a1a1e; }
@@ -234,9 +241,10 @@ body.social #marque { display: flex; align-items: center; gap: 8px; margin: 8px 
 .mq-titre span { color: var(--accent); }
 .mq-date { font-size: 11px; color: var(--gris); }
 .mq-url { margin-left: auto; font-size: 11px; color: var(--gris); }
-body.social #bandeau { background: none; border: 0; padding: 8px 12px 6px; }
+body.social #bandeau { padding: 8px 12px 0; }
 body.social .ph-t { font-size: 22px; }
-body.social #scene { margin: 0 12px 12px; border-radius: 16px; }
+body.social #scene { margin: 8px 12px 12px; border-radius: 16px; }
+body.social #bandeau { margin-top: 8px; }
 body.social .sc-niv { font-size: 13px; }
 body.social .sc-r { font-size: 8px; }
 body.social #app > :last-child { }
@@ -250,7 +258,7 @@ body.social #indices { gap: 5px; }
 body.social .indice { padding: 6px 8px; font-size: 11px; }
 body.social #bandeau { gap: 6px; }
 body.social #scene { min-height: 22dvh; }
-body.social #scoreCapsule { top: 6px; left: 6px; padding: 4px 10px 4px 4px; gap: 6px; }
+body.social #scoreCapsule { top: auto; bottom: 58px; left: 6px; padding: 4px 10px 4px 4px; gap: 6px; }
 body.social .anneau { width: 30px; height: 30px; }
 body.social .sc-num { font-size: 16px; }
 body.social .sc-lbl { font-size: 8px; }
@@ -263,3 +271,7 @@ body.social .r-dist, body.social .r-fam { font-size: 11px; margin: 2px 0 6px; }
 body.social .r-langue { font-size: 20px; }
 body.social #btSuivant { padding: 8px; font-size: 13px; }
 
+/* label « Indices » en petite pastille de verre, lisible sur la carte */
+.lbl-indices { justify-self: start; align-self: start; padding: 4px 10px; border-radius: 12px; background: var(--verre); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.12); text-shadow: none; }
+#menuMobile .drapeau-menu { font-size: 2.6rem; line-height: 1; }
+#menuMobile #mSocial.cache { display: none; }

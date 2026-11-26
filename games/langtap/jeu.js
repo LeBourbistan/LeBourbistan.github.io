@@ -75,9 +75,9 @@ const SEUIL_DETAIL = 1700; // largeur du monde à l'écran (px) au-delà de laqu
 const DEBUT = Date.UTC(2027, 0, 1);
 let CFG, JOURS, ZONES, MONDE, FRONTIERES, COTES, LACS, PAYS = {}, LITE = {}, TERRE, REGIONS;
 let jour, idx, etat, totalJour = 0, journal = [];
-let svg, proj, path, zoom, W, H, kZoom = 1, kMin = 1;
+let svg, proj, path, zoom, W, H, kZoom = 1, kMin = 1, HAUT = 0;   // HAUT : hauteur de carte recouverte par le bandeau (plein écran)
 
-Promise.all(['config.json', 'data/jours.json', 'data/zones.json', 'data/monde.topo.json', 'data/lacs.topo.json', 'data/monde_lite.topo.json', 'data/regions.topo.json'].map(u => fetch(u).then(r => r.json())))
+Promise.all(['config.json', 'data/jours.json', 'data/zones.json', 'data/monde.topo.json', 'data/lacs.topo.json', 'data/monde_lite.topo.json', 'data/regions.topo.json'].map(u => fetch(u + '?v=' + (window.LT_VERSION || '')).then(r => r.json())))
   .then(([c, j, z, topo, lacs, lite, reg]) => {
     CFG = c; JOURS = j.jours; ZONES = z;
     // TopoJSON : chaque frontière n'existe qu'une fois, les pays voisins s'emboîtent exactement
@@ -114,10 +114,10 @@ let phIdx = 0;
 // ---------- interface ----------
 function initUI() {
   $('btValider').onclick = valider;
-  $('btSuivant').onclick = () => { idx++; idx < 5 ? afficherManche() : finJour(); };
-  $('btTrad').onclick = () => { etat.trad = !etat.trad; afficherManche(true); };
-  $('btFam').onclick = () => { etat.fam = true; afficherManche(true); };
-  $('btNom').onclick = () => { etat.nom = true; afficherManche(true); };
+  $('btSuivant').onclick = () => { if (idx < 4) { idx++; afficherManche(); sauver(); } else finJour(); };
+  $('btTrad').onclick = () => { etat.trad = !etat.trad; afficherManche(true); sauver(); };
+  $('btFam').onclick = () => { etat.fam = true; afficherManche(true); sauver(); };
+  $('btNom').onclick = () => { etat.nom = true; afficherManche(true); sauver(); };
   $('btlang').onclick = () => { L = L === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('langtap-ui', L); } catch (e) {} textes(); afficherManche(true); if (etat.fini) majResultat(); };
   $('btinfo').onclick = () => ouvrir(AIDE[L] + zoneTest(), 'btinfo');
   $('btstats').onclick = () => ouvrir(statsHTML(), 'btstats');
@@ -131,6 +131,8 @@ function initUI() {
   $('mStats').onclick = () => { ouvrirMenu(false); $('btstats').click(); };
   $('mLang').onclick = () => { ouvrirMenu(false); $('btlang').click(); };
   $('mSocial').onclick = () => { ouvrirMenu(false); modeSocial(true); };
+  // le mode réseaux n'existe que sur téléphone et tablette (écran tactile), jamais sur ordinateur même en fenêtre étroite
+  $('mSocial').classList.toggle('cache', !window.matchMedia('(pointer: coarse)').matches);
   // indices repliables sur mobile
   $('indices').classList.add('replie');
   $('lblindices').onclick = () => { if (estMobile()) { $('indices').classList.toggle('replie'); majLblIndices(); } };
@@ -139,7 +141,7 @@ function initUI() {
   $('phSuiv').onclick = () => { phIdx = (phIdx + 1) % M().phrases.length; montrerPhrase(); };
   $('btquitterSocial').onclick = () => modeSocial(false);
   // la carte se redessine dès que la scène change de taille (polices chargées, phrases longues, rotation, mode réseaux)
-  new ResizeObserver(() => { clearTimeout(window._rz); window._rz = setTimeout(redimensionner, 80); }).observe($('scene'));
+  const ro = new ResizeObserver(() => { clearTimeout(window._rz); window._rz = setTimeout(redimensionner, 80); }); ro.observe($('scene')); ro.observe($('bandeau'));
   textes();
 }
 
@@ -154,7 +156,7 @@ function textes() {
   $('drapeau').textContent = L === 'fr' ? '🇬🇧' : '🇫🇷'; $('btlang').title = t('autreLangue');
   $('btsocial').title = t('social');
   $('lblstats').textContent = t('stats'); $('lblinfo').textContent = t('infos'); majLblIndices();
-  $('mInfo').textContent = t('infos'); $('mStats').textContent = t('stats'); $('mLang').textContent = (L === 'fr' ? '🇬🇧 ' : '🇫🇷 ') + t('autreLangue'); $('mSocial').textContent = t('social');
+  $('mInfo').textContent = t('infos'); $('mStats').textContent = t('stats'); $('mLang').textContent = L === 'fr' ? '🇬🇧' : '🇫🇷'; $('mLang').title = t('autreLangue'); $('mSocial').title = t('social');
   $('btValider').textContent = t('valider'); $('btquitterSocial').title = t('quitter');
   if (jour != null) enteteJour();
 }
@@ -166,10 +168,33 @@ function enteteJour() {
   $('difficulte').textContent = `${t('difficulte')} : ${t(j.type)}`;
 }
 
-function demarrerJour(i) {
-  jour = i; idx = 0; totalJour = 0; journal = []; fermer();
+// ---------- sauvegarde de la partie (recharger la page reprend exactement où on en était) ----------
+const clePartie = () => 'langtap-partie-' + JOURS[jour].date;
+let termine = false;
+function sauver() {
+  try { localStorage.setItem(clePartie(), JSON.stringify({ idx, totalJour, journal, termine,
+    etat: { trad: etat.trad, fam: etat.fam, nom: etat.nom, fini: etat.fini, clic: etat.fini ? etat.clic : null, res: etat.fini ? etat.res : null } })); } catch (e) {}
+}
+function lirePartie() { try { return JSON.parse(localStorage.getItem(clePartie()) || 'null'); } catch (e) { return null; } }
+
+function demarrerJour(i, neuve) {
+  jour = i; fermer();
+  if (neuve) try { localStorage.removeItem(clePartie()); } catch (e) {}
+  const s = lirePartie();
+  idx = s ? s.idx : 0; totalJour = s ? s.totalJour : 0; journal = s ? s.journal : []; termine = s ? !!s.termine : false;
   enteteJour(); majScore(true);
   afficherManche();
+  if (s && s.etat) {
+    // indices déjà payés : impossible de se les faire « rembourser » en rechargeant
+    Object.assign(etat, { trad: s.etat.trad, fam: s.etat.fam, nom: s.etat.nom });
+    if (s.etat.fini) {
+      Object.assign(etat, { fini: true, clic: s.etat.clic, res: s.etat.res });
+      poserClic(etat.clic); $('actions').classList.add('cache'); $('resultat').classList.remove('cache');
+      majResultat(); dessinerReponse(false);
+    }
+    afficherManche(true);
+  }
+  if (termine) finJour();
 }
 const M = () => JOURS[jour].manches[idx];
 
@@ -258,8 +283,10 @@ function dessiner() {
   // on ne peut jamais voir le bord du monde : la vue reste dans l'emprise des terres (Groenland → Terre de Feu) et le zoom minimal la remplit
   const tb = path.bounds(TERRE), mx = (tb[1][0] - tb[0][0]) * .015, my = (tb[1][1] - tb[0][1]) * .03;
   const ext = [[tb[0][0] - mx, tb[0][1] - my], [tb[1][0] + mx, tb[1][1] + my]];
-  kMin = Math.max(W / (ext[1][0] - ext[0][0]), H / (ext[1][1] - ext[0][1]));
-  zoom.extent([[0, 0], [W, H]]).translateExtent(ext).scaleExtent([kMin, Math.max(24, kMin * 6)]);
+  HAUT = Math.max(0, Math.min(H * .6, $('bandeau').getBoundingClientRect().bottom - $('scene').getBoundingClientRect().top));
+  // la zone utile est sous le bandeau : on doit pouvoir amener n'importe quel pays dans la partie visible
+  kMin = Math.max(W / (ext[1][0] - ext[0][0]), (H - HAUT) / (ext[1][1] - ext[0][1]));
+  zoom.extent([[0, HAUT], [W, H]]).translateExtent(ext).scaleExtent([kMin, Math.max(24, kMin * 6)]);
   peindre();
 }
 
@@ -325,7 +352,8 @@ function peindreMaintenant() {
 function redimensionner() {
   if (!C.ctx) return;
   const box = $('scene').getBoundingClientRect();
-  if (Math.abs(box.width - W) < 1 && Math.abs(box.height - H) < 1) return;
+  const haut = $('bandeau').getBoundingClientRect().bottom - box.top;
+  if (Math.abs(box.width - W) < 1 && Math.abs(box.height - H) < 1 && Math.abs(Math.min(H * .6, Math.max(0, haut)) - HAUT) < 1) return;
   dessiner();
   if (etat && etat.fini) dessinerReponse(false);          // recadre sans animation sur la nouvelle taille
   else if (!etat || !etat.clic) allerA(vueInitiale(), 0);
@@ -334,8 +362,8 @@ function redimensionner() {
 // vue de départ : le monde entier en paysage ; en portrait (mobile), zoom pour que la carte occupe la hauteur, centré sur l'Ancien Monde
 function vueInitiale() {
   const b = path.bounds({ type: 'Sphere' }), hs = b[1][1] - b[0][1];
-  const k = Math.max(kMin, W / H >= 1.2 ? kMin : Math.min(3.2, (H * 0.78) / hs)), [cx, cy] = proj(W / H >= 1.2 ? [10, 20] : [18, 22]);
-  return zoom.constrain()(d3.zoomIdentity.translate(W / 2 - k * cx, H / 2 - k * cy).scale(k), [[0, 0], [W, H]], zoom.translateExtent());
+  const k = Math.max(kMin, W / (H - HAUT) >= 1.2 ? kMin : Math.min(3.2, ((H - HAUT) * 0.78) / hs)), [cx, cy] = proj(W / H >= 1.2 ? [10, 20] : [18, 22]);
+  return zoom.constrain()(d3.zoomIdentity.translate(W / 2 - k * cx, HAUT + (H - HAUT) / 2 - k * cy).scale(k), [[0, HAUT], [W, H]], zoom.translateExtent());
 }
 
 function clicCarte(e) {
@@ -394,7 +422,7 @@ function valider() {
     indices: { traduction: etat.trad, famille: etat.fam, nom: etat.nom }, points: pts, max: m.points });
   $('actions').classList.add('cache'); $('resultat').classList.remove('cache');
   majResultat(); majScore(); afficherManche(true); placerEtiquette();
-  dessinerReponse(true);
+  dessinerReponse(true); sauver();
 }
 function dessinerReponse(cadrage) {
   const z = ZONES[M().code];
@@ -415,10 +443,10 @@ function cadrer(z, anim = true) {
   const pts = etat.res.d === 0 ? path.bounds(zone) : (() => { const a = proj(etat.clic), c = proj(d3.geoCentroid(zone)); return [[Math.min(a[0], c[0]), Math.min(a[1], c[1])], [Math.max(a[0], c[0]), Math.max(a[1], c[1])]]; })();
   // zone de la carte réellement visible : sans la carte de résultat (en bas sur mobile, à droite sur desktop)
   const res = $('resultat'), bas = W < 900 ? res.offsetHeight + 16 : 0, droite = W >= 900 ? res.offsetWidth + 24 : 0;
-  const Wv = W - droite, Hv = H - bas, marge = 0.62;
+  const Wv = W - droite, Hv = H - bas - HAUT, marge = 0.62;
   const dx = Math.max(pts[1][0] - pts[0][0], 4), dy = Math.max(pts[1][1] - pts[0][1], 4);
   const k = Math.max(kMin, Math.min(12, marge * Math.min(Wv / dx, Hv / dy))), cx = (pts[0][0] + pts[1][0]) / 2, cy = (pts[0][1] + pts[1][1]) / 2;
-  allerA(d3.zoomIdentity.translate(Wv / 2 - k * cx, Hv / 2 - k * cy).scale(k), anim ? 800 : 0);
+  allerA(d3.zoomIdentity.translate(Wv / 2 - k * cx, HAUT + Hv / 2 - k * cy).scale(k), anim ? 800 : 0);
 }
 // un seul mouvement de caméra à la fois : chaque déplacement programmé interrompt le précédent
 function allerA(tr, duree) {
@@ -448,6 +476,7 @@ function parties() {
 // ---------- fin de journée ----------
 const carre = r => r.points >= 0.9 * r.max ? '🟩' : r.points >= 0.5 * r.max ? '🟨' : r.points >= 0.2 * r.max ? '🟧' : '🟥';
 function finJour() {
+  if (!termine) { termine = true; sauver(); }
   const s = journal, j = JOURS[jour], n = numeroDuJour(jour);
   const max = j.manches.reduce((a, m) => a + m.points, 0);
   const texte = `LangTap #${n} · ${totalJour}/${max}\n${s.map(carre).join('')}\nlebourbistan.com/games/langtap`;
@@ -458,7 +487,7 @@ function finJour() {
     try { if (navigator.share) await navigator.share({ text: texte }); else { await navigator.clipboard.writeText(texte); $('btPartager').textContent = t('copie'); } }
     catch (e) { try { await navigator.clipboard.writeText(texte); $('btPartager').textContent = t('copie'); } catch (e2) {} }
   };
-  $('btRejouer').onclick = () => demarrerJour(jour);
+  $('btRejouer').onclick = () => demarrerJour(jour, true);
 }
 
 // ---------- fenêtres ----------

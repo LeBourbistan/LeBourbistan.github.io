@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0c0e">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" type="image/png" href="../../assets/identity/favicon.png">
 <title>LangTap</title>
-<link rel="stylesheet" href="assets/fonts.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="assets/fonts.css?v=20261126d">
+<link rel="stylesheet" href="style.css?v=20261126d">
 </head>
 <body>
 <div id="app">
@@ -31,8 +32,8 @@
     <button class="menu-fermer" id="btmenuFermer" aria-label="Fermer">✕</button>
     <button class="menu-item" id="mInfo"></button>
     <button class="menu-item" id="mStats"></button>
-    <button class="menu-item" id="mLang"></button>
-    <button class="menu-item" id="mSocial"></button>
+    <button class="menu-item drapeau-menu" id="mLang"></button>
+    <button class="menu-item" id="mSocial" aria-label="Mode réseaux sociaux"><svg viewBox="0 0 24 24" width="44" height="44"><path fill="currentColor" d="M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2.2l4.3-2.6A1 1 0 0 1 22 7.5v9a1 1 0 0 1-1.7.9L16 14.8V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
   </div>
 
   <!-- ===== zone réservée au mode réseaux sociaux ===== -->
@@ -81,7 +82,9 @@
 <div id="fenetre" class="cache" role="dialog" aria-modal="true"><button id="btFermer" aria-label="Fermer">✕</button><div id="fenContenu"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-<script src="lib/topojson-client.min.js"></script>
-<script src="jeu.js"></script>
+<script src="lib/topojson-client.min.js?v=20261126d"></script>
+<!-- VERSION : à changer à chaque mise en ligne pour que les navigateurs ne gardent pas d'anciens fichiers en cache -->
+<script>window.LT_VERSION = '20261126d';</script>
+<script src="jeu.js?v=20261126d"></script>
 </body>
 </html>
