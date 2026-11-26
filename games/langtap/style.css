@@ -57,13 +57,15 @@ button.lbl-indices { text-align: left; cursor: default; }
 #phNav { display: none; }
 
 /* ===== bandeau ===== */
-#bandeau { display: grid; grid-template-columns: 1fr 330px; gap: 16px; padding: 16px 20px; align-items: start; }
+#bandeau { display: grid; grid-template-columns: fit-content(calc(100vw - 390px)) 330px; justify-content: space-between; gap: 16px; padding: 16px 20px; align-items: start; }
+#lblindicesM { display: none; }
 #cartouche { background: var(--carte); border-radius: var(--rayon); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; }
 .c-round { font-size: 12px; font-weight: 600; letter-spacing: .16em; color: var(--gris); }
 .c-niv { font-family: var(--serif); font-size: 28px; font-weight: 700; line-height: 1.05; text-align: center; }
 .c-pts { font-size: 14px; color: var(--accent); font-weight: 600; letter-spacing: .04em; }
 #phrasesBloc { background: rgba(16,16,20,.74); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 8px 30px rgba(0,0,0,.25); border-radius: var(--rayon); padding: 16px 22px; max-height: 32vh; overflow: auto; }
 #ligneMobile { display: none; }
+#lblindicesM:hover { opacity: .9; }
 .phrase + .phrase { margin-top: 12px; padding-top: 12px; border-top: 1px solid #2c2c33; }
 .ph-t { font-size: 23px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
 .ph-rom { font-size: 15px; color: var(--gris); font-style: italic; margin-top: 3px; }
@@ -196,15 +198,18 @@ button.lbl-indices { text-align: left; cursor: default; }
 
   .sc-niv { font-size: 16px; }
   .sc-round { padding-left: 8px; }
-  #ligneMobile { display: flex; justify-content: flex-end; font-size: 11px; color: var(--gris); letter-spacing: .03em; margin-bottom: 2px; }
+  #ligneMobile { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--gris); letter-spacing: .03em; margin-bottom: 2px; }
   #lmInfo { display: none; }
   #phNav { display: inline-flex; align-items: center; gap: 4px; }
   #phNav button { font-size: 20px; line-height: 1; padding: 0 8px; color: var(--texte); }
   .phrase { display: none; }
   .phrase.active { display: block; }
   .phrase + .phrase { margin-top: 0; padding-top: 0; border-top: 0; }
-  button.lbl-indices { cursor: pointer; font-size: 11px; padding: 2px 0; }
+  button.lbl-indices { cursor: pointer; font-size: 11px; }
   #indices.replie .indice { display: none; }
+  #lblindices { display: none; }
+  #lblindicesM { display: inline-block; font-size: 10px; padding: 5px 12px; background: rgba(255,255,255,.08); }
+  #indices.replie { display: none; }
   #lmScore { display: none; }
   .ph-t { font-size: 19px; }
   .ph-rom, .ph-tr { font-size: 13px; }
@@ -212,11 +217,12 @@ button.lbl-indices { text-align: left; cursor: default; }
   .lbl-indices { grid-column: 1 / -1; font-size: 10px; }
   .indice { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 10px; font-size: 12px; line-height: 1.25; }
   .i-cout { font-size: 11px; }
-  #scoreCapsule { top: auto; bottom: 80px; left: 10px; padding: 5px 12px 5px 5px; gap: 8px; }
+  #scoreCapsule { top: auto; bottom: 12px; left: 10px; padding: 5px 12px 5px 5px; gap: 8px; }
   .anneau { width: 38px; height: 38px; }
   .sc-num { font-size: 20px; }
-  #actions { left: 10px; right: 10px; bottom: 12px; transform: none; }
-  #btValider { width: 100%; min-width: 0; }
+  /* Valider à droite de la capsule de score (sa position gauche est calée en JS sur la largeur de la capsule) */
+  #actions { left: 10px; right: 10px; bottom: 12px; transform: none; align-items: stretch; }
+  #btValider { width: 100%; min-width: 0; height: 100%; padding: 0 12px; }
   #resultat { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 14px 16px; }
   .r-pts { font-size: 38px; }
   .r-langue { font-size: 24px; }
@@ -258,11 +264,11 @@ body.social #indices { gap: 5px; }
 body.social .indice { padding: 6px 8px; font-size: 11px; }
 body.social #bandeau { gap: 6px; }
 body.social #scene { min-height: 22dvh; }
-body.social #scoreCapsule { top: auto; bottom: 58px; left: 6px; padding: 4px 10px 4px 4px; gap: 6px; }
+body.social #scoreCapsule { top: auto; bottom: 8px; left: 6px; padding: 4px 10px 4px 4px; gap: 6px; }
 body.social .anneau { width: 30px; height: 30px; }
 body.social .sc-num { font-size: 16px; }
 body.social .sc-lbl { font-size: 8px; }
-body.social #actions { right: auto; width: 55%; bottom: 8px; left: 8px; align-items: flex-start; }
+body.social #actions { bottom: 8px; right: 8px; }
 body.social #btValider { padding: 10px 16px; font-size: 14px; }
 body.social #paysClic { font-size: 11px; min-height: 22px; padding: 3px 10px; }
 body.social #resultat { padding: 10px 12px; }
@@ -272,6 +278,6 @@ body.social .r-langue { font-size: 20px; }
 body.social #btSuivant { padding: 8px; font-size: 13px; }
 
 /* label « Indices » en petite pastille de verre, lisible sur la carte */
-.lbl-indices { justify-self: start; align-self: start; padding: 4px 10px; border-radius: 12px; background: var(--verre); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.12); text-shadow: none; }
+button.lbl-indices, .lbl-indices { justify-self: start; align-self: start; padding: 6px 14px; border-radius: 14px; line-height: 1.2; background: var(--verre); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.12); text-shadow: none; }
 #menuMobile .drapeau-menu { font-size: 2.6rem; line-height: 1; }
 #menuMobile #mSocial.cache { display: none; }

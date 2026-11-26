@@ -136,6 +136,8 @@ function initUI() {
   // indices repliables sur mobile
   $('indices').classList.add('replie');
   $('lblindices').onclick = () => { if (estMobile()) { $('indices').classList.toggle('replie'); majLblIndices(); } };
+  // sur mobile, le bouton Indices est en haut à gauche de la carte des phrases
+  $('lblindicesM').onclick = () => { $('indices').classList.toggle('replie'); majLblIndices(); };
   // une seule phrase à la fois sur mobile
   $('phPrec').onclick = () => { phIdx = (phIdx + M().phrases.length - 1) % M().phrases.length; montrerPhrase(); };
   $('phSuiv').onclick = () => { phIdx = (phIdx + 1) % M().phrases.length; montrerPhrase(); };
@@ -145,7 +147,10 @@ function initUI() {
   textes();
 }
 
-function majLblIndices() { $('lblindices').textContent = t('indices') + (estMobile() ? ($('indices').classList.contains('replie') ? ' ▾' : ' ▴') : ''); }
+function majLblIndices() {
+  const fl = $('indices').classList.contains('replie') ? ' ▾' : ' ▴';
+  $('lblindices').textContent = t('indices') + (estMobile() ? fl : ''); $('lblindicesM').textContent = t('indices') + fl;
+}
 function montrerPhrase() {
   const n = M().phrases.length;
   document.querySelectorAll('#phrases .phrase').forEach((e, i) => e.classList.toggle('active', i === phIdx));
@@ -235,7 +240,14 @@ function afficherManche(garder) {
   majPoints();
 }
 
+// sur mobile, Valider se place à droite de la capsule de score, à la même hauteur
+function placerValider() {
+  const a = $('actions'), cap = $('scoreCapsule');
+  if (!estMobile()) { a.style.left = ''; a.style.height = ''; return; }
+  a.style.left = (cap.offsetLeft + cap.offsetWidth + 8) + 'px'; a.style.height = cap.offsetHeight + 'px';
+}
 function majPoints() {
+  requestAnimationFrame(placerValider);
   $('points').innerHTML = JOURS[jour].manches.map((m, i) => `<i class="${i < idx || (i === idx && etat && etat.fini) ? 'fait' : i === idx ? 'encours' : ''}${m.niveau === 8 ? ' noir' : ''}" style="--c:${COUL_NIV[m.niveau]}"></i>`).join('');
 }
 function majScore(instant) {
@@ -357,7 +369,7 @@ function redimensionner() {
   dessiner();
   if (etat && etat.fini) dessinerReponse(false);          // recadre sans animation sur la nouvelle taille
   else if (!etat || !etat.clic) allerA(vueInitiale(), 0);
-  placerEtiquette();
+  placerEtiquette(); placerValider();
 }
 // vue de départ : le monde entier en paysage ; en portrait (mobile), zoom pour que la carte occupe la hauteur, centré sur l'Ancien Monde
 function vueInitiale() {
