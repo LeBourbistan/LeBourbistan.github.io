@@ -243,7 +243,9 @@ function afficherManche(garder) {
 // sur mobile, Valider se place à droite de la capsule de score, à la même hauteur
 function placerValider() {
   const a = $('actions'), cap = $('scoreCapsule');
-  if (!estMobile()) { a.style.left = ''; a.style.height = ''; return; }
+  // desktop : mêmes dimensions que la capsule de score, en bas à droite (symétrique)
+  if (!estMobile()) { a.style.left = ''; a.style.width = cap.offsetWidth + 'px'; a.style.height = cap.offsetHeight + 'px'; return; }
+  a.style.width = '';
   a.style.left = (cap.offsetLeft + cap.offsetWidth + 8) + 'px'; a.style.height = cap.offsetHeight + 'px';
 }
 function majPoints() {
