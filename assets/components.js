@@ -43,6 +43,7 @@ function injectNav(activePage) {
     <ul class="nav-links">
       <li><a href="${root}works.html" ${activePage === 'works' ? 'class="active"' : ''}>Mon travail</a></li>
       <li><a href="${root}mesdestinations.html" ${activePage === 'destinations' ? 'class="active"' : ''}>Mes destinations</a></li>
+      <li><a href="${root}games/langtap/" ${activePage === 'langtap' ? 'class="active"' : ''}>LangTap</a></li>
       <li><a href="${root}about.html" ${activePage === 'about' ? 'class="active"' : ''}>À propos</a></li>
       <li><a href="${root}medias.html" ${activePage === 'medias' ? 'class="active"' : ''}>Médias</a></li>
       <li><a href="${root}contact.html" ${activePage === 'contact' ? 'class="active"' : ''}>Contact</a></li>

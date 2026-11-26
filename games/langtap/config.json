@@ -1,0 +1,20 @@
+{
+ "bareme": [
+  100,
+  150,
+  200,
+  250,
+  300
+ ],
+ "distance_km": {
+  "hors_bons_pays": 5000,
+  "bon_pays": 7500
+ },
+ "indices": {
+  "famille": 0.25,
+  "nom": 0.5
+ },
+ "debut": "2027-01-01",
+ "boucle_test": 7,
+ "endpoint_scores": null
+}
