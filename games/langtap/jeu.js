@@ -15,9 +15,9 @@ const T = {
     partager: 'Partager', copie: 'Copié !', rejouer: 'Rejouer (bêta : nouveau joueur)',
     mieuxQue: (p, n) => `Mieux que ${p} % des ${n} joueurs du jour`, premier: 'Premier à finir la partie du jour !',
     horsLigne: 'Impossible de joindre le serveur LangTap. Vérifie ta connexion et réessaie.', reessayer: 'Réessayer', oups: 'Oups',
-    jourBeta: 'jour de la bêta', dateHors: 'Pas de partie à cette date. Choisis un jour de 2027.', retourBeta: 'Revenir au jour de la bêta',
+    jourBeta: 'jour de la bêta', sources: 'Source', phrase: 'phrase', dateHors: 'Pas de partie à cette date. Choisis un jour de 2027.', retourBeta: 'Revenir au jour de la bêta',
     quitter: 'Quitter le mode réseaux', camKo: 'Caméra indisponible ici. Autorise l’accès à la caméra, ou ajoute ta vidéo au montage.',
-    test: 'Bêta : jouer un autre jour', exportTxt: 'Scores enregistrés sur cet appareil (JSON)',
+    test: 'Bêta : jouer un autre jour',
     autreLangue: 'English', social: 'Mode réseaux sociaux', infos: 'Infos',
     niveaux: ['', 'Évident', 'Facile', 'Moyen', 'Compliqué', 'Difficile', 'Extrême', 'Abominable', 'Alien'],
   },
@@ -33,9 +33,9 @@ const T = {
     partager: 'Share', copie: 'Copied!', rejouer: 'Replay (beta: new player)',
     mieuxQue: (p, n) => `Better than ${p}% of today's ${n} players`, premier: 'First to finish today’s game!',
     horsLigne: 'Could not reach the LangTap server. Check your connection and try again.', reessayer: 'Retry', oups: 'Oops',
-    jourBeta: 'beta day', dateHors: 'No game on that date. Pick a day in 2027.', retourBeta: 'Back to the beta day',
+    jourBeta: 'beta day', sources: 'Source', phrase: 'sentence', dateHors: 'No game on that date. Pick a day in 2027.', retourBeta: 'Back to the beta day',
     quitter: 'Leave social mode', camKo: 'Camera unavailable here. Allow camera access, or add your video when editing.',
-    test: 'Beta: play another day', exportTxt: 'Scores recorded on this device (JSON)',
+    test: 'Beta: play another day',
     autreLangue: 'Français', social: 'Social media mode', infos: 'Info',
     niveaux: ['', 'Obvious', 'Easy', 'Medium', 'Tricky', 'Hard', 'Extreme', 'Abominable', 'Alien'],
   }
@@ -52,7 +52,7 @@ const AIDE = {
 <h3>Difficulté</h3>
 <p>Normal du lundi au samedi (sauf mercredi), difficile le mercredi, sauvage le dimanche.</p>
 <h3>Crédits</h3>
-<p>Phrases : <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR). Zones : Glottography (CC BY 4.0), Glottolog, CLDR. Carte : Natural Earth. Un jeu du <a href="https://www.lebourbistan.com" target="_top">Bourbistan</a>.</p>`,
+<p>Phrases : <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR), chaque phrase est liée à sa page en fin de manche. Zones des langues : <a href="https://glottography.clld.org" target="_blank" rel="noopener">Glottography</a> et <a href="https://glottolog.org" target="_blank" rel="noopener">Glottolog</a> (CC BY 4.0), <a href="https://cldr.unicode.org" target="_blank" rel="noopener">Unicode CLDR</a> (licence Unicode). Carte : <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> (domaine public), <a href="https://d3js.org" target="_blank" rel="noopener">d3</a> et <a href="https://github.com/topojson/topojson-client" target="_blank" rel="noopener">topojson-client</a> (licence ISC). Un jeu du <a href="https://www.lebourbistan.com" target="_top">Bourbistan</a>.</p>`,
   en: `<h2>How to play</h2>
 <p>Every day, 5 rounds. Each round shows one or more sentences in a mystery language. <b>Tap the map where you would be most likely to read that sentence</b>, then confirm.</p>
 <h3>Points</h3>
@@ -64,7 +64,7 @@ const AIDE = {
 <h3>Difficulty</h3>
 <p>Normal Monday to Saturday (except Wednesday), hard on Wednesday, savage on Sunday.</p>
 <h3>Credits</h3>
-<p>Sentences: <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR). Areas: Glottography (CC BY 4.0), Glottolog, CLDR. Map: Natural Earth. A game by <a href="https://www.lebourbistan.com" target="_top">Le Bourbistan</a>.</p>`
+<p>Sentences: <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR), each sentence is linked to its page at the end of the round. Language areas: <a href="https://glottography.clld.org" target="_blank" rel="noopener">Glottography</a> and <a href="https://glottolog.org" target="_blank" rel="noopener">Glottolog</a> (CC BY 4.0), <a href="https://cldr.unicode.org" target="_blank" rel="noopener">Unicode CLDR</a> (Unicode License). Map: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a> (public domain), <a href="https://d3js.org" target="_blank" rel="noopener">d3</a> and <a href="https://github.com/topojson/topojson-client" target="_blank" rel="noopener">topojson-client</a> (ISC License). A game by <a href="https://www.lebourbistan.com" target="_top">Le Bourbistan</a>.</p>`
 };
 
 let L = 'fr';
@@ -518,6 +518,9 @@ function majResultat() {
   $('rDist').textContent = r.d === 0 ? t('dans') : `${Math.round(r.d).toLocaleString(L)} ${t('km')} · ${r.bp ? t('bon') : t('mauvais')}`;
   $('rLangue').textContent = nomLangue(z);
   $('rFam').textContent = `${t('famille')} : ${maj(z.famille[L])}`;
+  // crédit Tatoeba : chaque phrase renvoie à sa page (CC BY 2.0 FR)
+  const ids = z.tatoeba || [];
+  $('rSources').innerHTML = ids.length ? t('sources') + (L === 'fr' ? ' : ' : ': ') + ids.map((id, i) => `<a href="https://tatoeba.org/sentences/show/${id}" target="_blank" rel="noopener">${ids.length > 1 ? t('phrase') + ' ' + (i + 1) : 'Tatoeba'}</a>`).join(', ') + (ids.length > 1 ? ' (Tatoeba)' : '') : '';
   $('btSuivant').textContent = idx < JOURS[0].manches.length - 1 ? t('suivant') : t('voirfin');
 }
 // cadrage après validation : on centre sur le milieu du segment clic → centre de la zone, et on zoome pour voir les deux
@@ -599,8 +602,6 @@ function statsHTML() {
     const tr = [0, 200, 400, 600, 800], c = tr.map((a, i) => tot.filter(x => x >= a && (i === 4 || x < tr[i + 1])).length), mx = Math.max(...c, 1);
     h += `<h3>${t('repartition')}</h3><div class="histo">${tr.map((a, i) => `<div><span>${a}–${i === 4 ? 1000 : tr[i + 1] - 1}</span><i style="width:${100 * c[i] / mx}%"></i></div>`).join('')}</div>`;
   }
-  let all = '[]'; try { all = localStorage.getItem(CLE_SCORES) || '[]'; } catch (e) {}
-  h += `<div class="test-zone">${t('exportTxt')}<textarea readonly>${all.replace(/</g, '&lt;')}</textarea></div>`;
   return h;
 }
 

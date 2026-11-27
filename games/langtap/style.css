@@ -153,7 +153,9 @@ button.lbl-indices { text-align: left; cursor: default; }
 .r-pts small { font-family: var(--sans); font-size: 14px; color: var(--gris); font-weight: 500; }
 .r-dist { font-size: 14px; color: var(--gris); margin: 6px 0 12px; }
 .r-langue { font-family: var(--serif); font-size: 28px; font-weight: 700; }
-.r-fam { font-size: 13px; color: var(--gris); margin-bottom: 14px; }
+.r-fam { font-size: 13px; color: var(--gris); margin-bottom: 4px; }
+.r-sources { font-size: 11px; color: var(--gris); margin-bottom: 14px; }
+.r-sources a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 #btSuivant { width: 100%; padding: 12px; border-radius: 30px; background: var(--texte); color: var(--noir); font-weight: 600; letter-spacing: .04em; }
 
 /* fenêtres */
@@ -276,6 +278,7 @@ body.social #paysClic { font-size: 11px; min-height: 22px; padding: 3px 10px; }
 body.social #resultat { padding: 10px 12px; }
 body.social .r-pts { font-size: 28px; }
 body.social .r-dist, body.social .r-fam { font-size: 11px; margin: 2px 0 6px; }
+body.social .r-sources { display: none; }
 body.social .r-langue { font-size: 20px; }
 body.social #btSuivant { padding: 8px; font-size: 13px; }
 
