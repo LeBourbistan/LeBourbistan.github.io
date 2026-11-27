@@ -81,7 +81,8 @@ const SEUIL_DETAIL = 1700; // largeur du monde à l'écran (px) au-delà de laqu
 const DEBUT = Date.UTC(2027, 0, 1);
 let CFG, JOURS, MONDE, FRONTIERES, COTES, LACS, PAYS = {}, LITE = {}, TERRE, REGIONS;
 let jour, idx, etat, totalJour = 0, journal = [];
-let svg, proj, path, zoom, W, H, kZoom = 1, kMin = 1, HAUT = 0;   // HAUT : hauteur de carte recouverte par le bandeau (plein écran)
+let svg, proj, path, zoom, W, H, kZoom = 1, kMin = 1, HAUT = 0;   // HAUT : haut de la zone de vue (0 sur desktop : la carte prend tout l'écran ; sous la carte des phrases sur mobile)
+const ZOOM_MAX = 40, LARGEUR_REF = 1440, ZOOM_OMBRE = 6;   // zoom max ×40 sur un écran de 1440 px ; même finesse au km près sur les écrans plus étroits
 
 let JOUEUR = null, INFO = null, REV = [], BILAN = null;   // REV[i] : réponse révélée de la manche i (zone, langue, famille)
 const DATE_FORCEE = new URLSearchParams(location.search).get('date');   // bêta seulement : le serveur l'ignore ensuite
@@ -253,7 +254,6 @@ function afficherManche(garder) {
     etat = { trad: false, fam: false, nom: false, famV: null, nomV: null, clic: null, fini: false, envoi: false }; phIdx = 0;
     C.rep = null; poserClic(null);
     $('resultat').classList.add('cache'); $('actions').classList.remove('cache'); $('paysClic').textContent = ''; placerEtiquette();
-    allerA(vueInitiale(), 500);
   }
   const j = JOURS[jour];
   const cn = COUL_NIV[m.niveau] === '#000000' ? '#e8e4da' : COUL_NIV[m.niveau];
@@ -283,6 +283,7 @@ function afficherManche(garder) {
   ind('btNom', etat.nom, t('nom'), '−50 %', nomV ? nomLangue(nomV) : null);
   $('btValider').disabled = !etat.clic || etat.fini || etat.envoi;
   majPoints();
+  if (!garder) { mesurerHaut(); allerA(vueInitiale(), 500); }   // une fois les phrases affichées (hauteur de la carte des phrases connue sur mobile)
 }
 
 // sur mobile, Valider se place à droite de la capsule de score, à la même hauteur
@@ -312,7 +313,7 @@ function initCarte() {
   svg = d3.select('#carte');                      // (nom historique : c'est un <canvas>)
   C.ctx = svg.node().getContext('2d');
   C.img = new Image(); C.img.onload = () => { C.motif = C.ctx.createPattern(C.img, 'no-repeat'); peindre(); }; C.img.src = 'assets/parchemin.jpg';
-  zoom = d3.zoom().scaleExtent([1, 24]).clickDistance(6).on('zoom', e => {
+  zoom = d3.zoom().scaleExtent([1, ZOOM_MAX]).clickDistance(6).on('zoom', e => {
     kZoom = e.transform.k; placerEtiquette(); peindre();
   });
   svg.call(zoom).on('dblclick.zoom', null);
@@ -342,12 +343,23 @@ function dessiner() {
   // on ne peut jamais voir le bord du monde : la vue reste dans l'emprise des terres (Groenland → Terre de Feu) et le zoom minimal la remplit
   const tb = path.bounds(TERRE), mx = (tb[1][0] - tb[0][0]) * .015, my = (tb[1][1] - tb[0][1]) * .03;
   const ext = [[tb[0][0] - mx, tb[0][1] - my], [tb[1][0] + mx, tb[1][1] + my]];
-  HAUT = Math.max(0, Math.min(H * .6, $('bandeau').getBoundingClientRect().bottom - $('scene').getBoundingClientRect().top));
-  // la zone utile est sous le bandeau : on doit pouvoir amener n'importe quel pays dans la partie visible
-  kMin = Math.max(W / (ext[1][0] - ext[0][0]), (H - HAUT) / (ext[1][1] - ext[0][1]));
-  zoom.extent([[0, HAUT], [W, H]]).translateExtent(ext).scaleExtent([kMin, Math.max(24, kMin * 6)]);
+  C.ext = ext;
+  mesurerHaut();
   peindre();
 }
+
+// zone de vue : tout l'écran sur desktop ; sur mobile, sous la carte des phrases (sans le tiroir des indices).
+// Mesurée seulement au début d'une manche et quand l'écran change de taille : ouvrir les indices ou changer de phrase ne bouge pas la carte.
+function mesurerHaut() {
+  if (!C.ext) return;
+  const ext = C.ext;
+  HAUT = estMobile() ? Math.max(0, Math.min(H * .6, $('phrasesBloc').getBoundingClientRect().bottom - $('scene').getBoundingClientRect().top)) : 0;
+  kMin = Math.max(W / (ext[1][0] - ext[0][0]), (H - HAUT) / (ext[1][1] - ext[0][1]));
+  const kMax = Math.max(ZOOM_MAX * Math.max(1, LARGEUR_REF / W), kMin * 6);
+  zoom.extent([[0, HAUT], [W, H]]).translateExtent(ext).scaleExtent([kMin, kMax]);
+}
+// partie de la carte réellement dégagée en haut (sous le bandeau tel qu'il est affiché) : sert au cadrage de la réponse
+const hautVisible = () => Math.max(0, Math.min(H * .6, $('bandeau').getBoundingClientRect().bottom - $('scene').getBoundingClientRect().top));
 
 // l'ombre portée est un calque image calculé UNE fois (silhouette des terres) puis simplement affiché :
 // elle suit le zoom comme le reste de la carte, sans calcul ni saut pendant les mouvements
@@ -375,7 +387,12 @@ function peindreMaintenant() {
   const terre = plein ? C.P.terreFull : C.P.terreLite;
   const lw = px => px / k;
   // ombre portée (calque précalculé, décalé vers le bas à droite) puis terre parchemin
-  if (C.ombre) ctx.drawImage(C.ombre.cv, C.ombre.x + 1.5, C.ombre.y + 2.5, C.ombre.w, C.ombre.h);
+  // au-delà de ×3 l'ombre est tracée en vectoriel (le calque deviendrait flou) ; au-delà de ×6 son décalage cesse de grandir à l'écran
+  if (k <= 3) { if (C.ombre) ctx.drawImage(C.ombre.cv, C.ombre.x + 1.5, C.ombre.y + 2.5, C.ombre.w, C.ombre.h); }
+  else {
+    const f = Math.min(1, ZOOM_OMBRE / k);
+    ctx.save(); ctx.translate(1.5 * f, 2.5 * f); ctx.fillStyle = 'rgba(3, 18, 28, .6)'; ctx.fill(terre, 'evenodd'); ctx.restore();
+  }
   ctx.save();
   if (C.motif) {
     const b = C.sphere, sx = (b[1][0] - b[0][0]) / C.img.width, sy = (b[1][1] - b[0][1]) / C.img.height, s = Math.max(sx, sy);
@@ -411,8 +428,7 @@ function peindreMaintenant() {
 function redimensionner() {
   if (!C.ctx) return;
   const box = $('scene').getBoundingClientRect();
-  const haut = $('bandeau').getBoundingClientRect().bottom - box.top;
-  if (Math.abs(box.width - W) < 1 && Math.abs(box.height - H) < 1 && Math.abs(Math.min(H * .6, Math.max(0, haut)) - HAUT) < 1) return;
+  if (Math.abs(box.width - W) < 1 && Math.abs(box.height - H) < 1) return;   // seul un vrai changement de taille d'écran redessine la carte
   dessiner();
   if (etat && etat.fini) dessinerReponse(false);          // recadre sans animation sur la nouvelle taille
   else if (!etat || !etat.clic) allerA(vueInitiale(), 0);
@@ -504,10 +520,10 @@ function cadrer(z, anim = true) {
   const pts = etat.res.d === 0 ? path.bounds(zone) : (() => { const a = proj(etat.clic), c = proj(d3.geoCentroid(zone)); return [[Math.min(a[0], c[0]), Math.min(a[1], c[1])], [Math.max(a[0], c[0]), Math.max(a[1], c[1])]]; })();
   // zone de la carte réellement visible : sans la carte de résultat (en bas sur mobile, à droite sur desktop)
   const res = $('resultat'), bas = W < 900 ? res.offsetHeight + 16 : 0, droite = W >= 900 ? res.offsetWidth + 24 : 0;
-  const Wv = W - droite, Hv = H - bas - HAUT, marge = 0.62;
+  const top = hautVisible(), Wv = W - droite, Hv = H - bas - top, marge = 0.62;
   const dx = Math.max(pts[1][0] - pts[0][0], 4), dy = Math.max(pts[1][1] - pts[0][1], 4);
   const k = Math.max(kMin, Math.min(12, marge * Math.min(Wv / dx, Hv / dy))), cx = (pts[0][0] + pts[1][0]) / 2, cy = (pts[0][1] + pts[1][1]) / 2;
-  allerA(d3.zoomIdentity.translate(Wv / 2 - k * cx, HAUT + Hv / 2 - k * cy).scale(k), anim ? 800 : 0);
+  allerA(d3.zoomIdentity.translate(Wv / 2 - k * cx, top + Hv / 2 - k * cy).scale(k), anim ? 800 : 0);
 }
 // un seul mouvement de caméra à la fois : chaque déplacement programmé interrompt le précédent
 function allerA(tr, duree) {

@@ -91,10 +91,10 @@ button.lbl-indices { text-align: left; cursor: default; }
 #mer .c2 { display: none; }
 #mer .c1 { will-change: transform; }
 @media (prefers-reduced-motion: no-preference) {
-  #mer .c1 { animation: houle1 26s ease-in-out infinite alternate; }
+  #mer .c1 { animation: houle1 16s ease-in-out infinite alternate; }
   #mer .c2 { animation: houle2 19s ease-in-out infinite alternate; }
 }
-@keyframes houle1 { from { transform: translate(-2%, -1.5%) scale(1.02); } to { transform: translate(2%, 1.5%) scale(1.05); } }
+@keyframes houle1 { 0% { transform: translate(-5%, -3.5%) scale(1.03); } 50% { transform: translate(1%, 3.5%) scale(1.10); } 100% { transform: translate(5%, -1%) scale(1.05); } }
 @keyframes houle2 { from { transform: scaleX(-1) translate(2%, 1%) scale(1.04); } to { transform: scaleX(-1) translate(-2%, -2%) scale(1.01); } }
 #mer::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(12,12,14,0) 55%, rgba(12,12,14,.55) 100%); pointer-events: none; }
 #carte { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
