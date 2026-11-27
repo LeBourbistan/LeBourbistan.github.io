@@ -173,6 +173,7 @@ button.lbl-indices { text-align: left; cursor: default; }
 .fin-total { font-family: var(--serif); font-size: 64px; font-weight: 700; line-height: 1; }
 .fin-total small { font-size: 26px; color: var(--gris); }
 .fin-carres { font-size: 30px; letter-spacing: 4px; margin: 10px 0 16px; }
+.fin-pool { margin: -6px 0 16px; color: var(--or, #e8c46a); font-size: 15px; }
 .fin-liste { width: 100%; border-collapse: collapse; font-size: 14px; }
 .fin-liste td { padding: 7px 4px; border-bottom: 1px solid #2a2a30; }
 .fin-liste td:last-child { text-align: right; color: var(--accent); font-weight: 600; }

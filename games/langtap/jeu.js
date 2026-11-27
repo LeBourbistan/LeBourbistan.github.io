@@ -12,9 +12,12 @@ const T = {
     dans: 'Dans la zone !', km: 'km de la zone', bon: 'bon pays', mauvais: 'mauvais pays', famille: 'Famille',
     stats: 'Stats', parties: 'parties', moyenne: 'moyenne', record: 'record', serie: 'série',
     repartition: 'Répartition des scores', aucune: 'Aucune partie terminée pour l’instant.',
-    partager: 'Partager', copie: 'Copié !', rejouer: 'Rejouer ce jour (test)',
+    partager: 'Partager', copie: 'Copié !', rejouer: 'Rejouer (bêta : nouveau joueur)',
+    mieuxQue: (p, n) => `Mieux que ${p} % des ${n} joueurs du jour`, premier: 'Premier à finir la partie du jour !',
+    horsLigne: 'Impossible de joindre le serveur LangTap. Vérifie ta connexion et réessaie.', reessayer: 'Réessayer', oups: 'Oups',
+    jourBeta: 'jour de la bêta',
     quitter: 'Quitter le mode réseaux', camKo: 'Caméra indisponible ici. Autorise l’accès à la caméra, ou ajoute ta vidéo au montage.',
-    test: 'Mode test : jour joué', exportTxt: 'Scores enregistrés sur cet appareil (JSON)',
+    test: 'Bêta : jouer un autre jour', exportTxt: 'Scores enregistrés sur cet appareil (JSON)',
     autreLangue: 'English', social: 'Mode réseaux sociaux', infos: 'Infos',
     niveaux: ['', 'Évident', 'Facile', 'Moyen', 'Compliqué', 'Difficile', 'Extrême', 'Abominable', 'Alien'],
   },
@@ -27,9 +30,12 @@ const T = {
     dans: 'Inside the area!', km: 'km from the area', bon: 'right country', mauvais: 'wrong country', famille: 'Family',
     stats: 'Stats', parties: 'games', moyenne: 'average', record: 'best', serie: 'streak',
     repartition: 'Score distribution', aucune: 'No finished game yet.',
-    partager: 'Share', copie: 'Copied!', rejouer: 'Replay this day (test)',
+    partager: 'Share', copie: 'Copied!', rejouer: 'Replay (beta: new player)',
+    mieuxQue: (p, n) => `Better than ${p}% of today's ${n} players`, premier: 'First to finish today’s game!',
+    horsLigne: 'Could not reach the LangTap server. Check your connection and try again.', reessayer: 'Retry', oups: 'Oops',
+    jourBeta: 'beta day',
     quitter: 'Leave social mode', camKo: 'Camera unavailable here. Allow camera access, or add your video when editing.',
-    test: 'Test mode: day played', exportTxt: 'Scores recorded on this device (JSON)',
+    test: 'Beta: play another day', exportTxt: 'Scores recorded on this device (JSON)',
     autreLangue: 'Français', social: 'Social media mode', infos: 'Info',
     niveaux: ['', 'Obvious', 'Easy', 'Medium', 'Tricky', 'Hard', 'Extreme', 'Abominable', 'Alien'],
   }
@@ -73,13 +79,16 @@ const COUL_NIV = ['', '#3ecf6e', '#a3d94a', '#ffd23f', '#ff9f1c', '#ff4d3a', '#c
 const coulScore = f => d3.interpolateRgbBasis(['#ff5a36', '#ff9f1c', '#ffd23f', '#3ecf6e'])(Math.max(0, Math.min(1, f)));
 const SEUIL_DETAIL = 1700; // largeur du monde à l'écran (px) au-delà de laquelle on passe en pleine précision
 const DEBUT = Date.UTC(2027, 0, 1);
-let CFG, JOURS, ZONES, MONDE, FRONTIERES, COTES, LACS, PAYS = {}, LITE = {}, TERRE, REGIONS;
+let CFG, JOURS, MONDE, FRONTIERES, COTES, LACS, PAYS = {}, LITE = {}, TERRE, REGIONS;
 let jour, idx, etat, totalJour = 0, journal = [];
 let svg, proj, path, zoom, W, H, kZoom = 1, kMin = 1, HAUT = 0;   // HAUT : hauteur de carte recouverte par le bandeau (plein écran)
 
-Promise.all(['config.json', 'data/jours.json', 'data/zones.json', 'data/monde.topo.json', 'data/lacs.topo.json', 'data/monde_lite.topo.json', 'data/regions.topo.json'].map(u => fetch(u + '?v=' + (window.LT_VERSION || '')).then(r => r.json())))
-  .then(([c, j, z, topo, lacs, lite, reg]) => {
-    CFG = c; JOURS = j.jours; ZONES = z;
+let JOUEUR = null, INFO = null, REV = [], BILAN = null;   // REV[i] : réponse révélée de la manche i (zone, langue, famille)
+const DATE_FORCEE = new URLSearchParams(location.search).get('date');   // bêta seulement : le serveur l'ignore ensuite
+
+Promise.all(['config.json', 'data/monde.topo.json', 'data/lacs.topo.json', 'data/monde_lite.topo.json', 'data/regions.topo.json'].map(u => fetch(u + '?v=' + (window.LT_VERSION || '')).then(r => r.json())))
+  .then(([c, topo, lacs, lite, reg]) => {
+    CFG = c;
     // TopoJSON : chaque frontière n'existe qu'une fois, les pays voisins s'emboîtent exactement
     MONDE = topojson.feature(topo, topo.objects.pays);
     FRONTIERES = topojson.mesh(topo, topo.objects.pays, (a, b) => a !== b);
@@ -92,17 +101,43 @@ Promise.all(['config.json', 'data/jours.json', 'data/zones.json', 'data/monde.to
     REGIONS = topojson.mesh(reg, reg.objects.regions);
     MONDE.features.forEach(f => PAYS[f.properties.code] = f);
     initCarte(); initUI();
-    const q = new URLSearchParams(location.search).get('jour');
-    demarrerJour(q ? Math.max(0, Math.min(JOURS.length - 1, +q - 1)) : jourDuJour());
+    chargerJour();
   });
 
-function jourDuJour() {
-  // en test : les 7 premiers jours du calendrier tournent en boucle
-  const n = new Date(), d = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
-  const k = Math.floor((d - DEBUT) / 864e5);
-  return ((k % CFG.boucle_test) + CFG.boucle_test) % CFG.boucle_test;
+// ---------- API ----------
+async function api(chemin, corps) {
+  const url = CFG.api + chemin + (DATE_FORCEE ? (chemin.includes('?') ? '&' : '?') + 'date=' + encodeURIComponent(DATE_FORCEE) : '');
+  const r = await fetch(url, corps ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) } : {});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d.erreur || 'HTTP ' + r.status); e.status = r.status; throw e; }
+  return d;
 }
-const numeroDuJour = i => Math.round((Date.UTC(...JOURS[i].date.split('-').map((v, k) => k === 1 ? v - 1 : +v)) - DEBUT) / 864e5) + 1;
+// identifiant anonyme, gardé sur l'appareil
+const CLE_JOUEUR = 'langtap-joueur';
+async function joueurId(neuf) {
+  let id = null; try { if (!neuf) id = localStorage.getItem(CLE_JOUEUR); } catch (e) {}
+  if (!id) { id = (await api('/joueur', {})).id; try { localStorage.setItem(CLE_JOUEUR, id); } catch (e) {} }
+  return id;
+}
+const zoneDe = r => ({ code: r.code, fr: r.fr, en: r.en, famille: r.famille, bons_pays: r.bons_pays, geometry: r.zone, tatoeba: r.tatoeba });
+
+// jour, manches et état de la partie : tout vient du serveur (les réponses n'arrivent qu'après le clic)
+async function chargerJour(nouveauJoueur) {
+  try {
+    JOUEUR = await joueurId(nouveauJoueur);
+    INFO = await api('/jour');
+    const manches = await Promise.all(Array.from({ length: INFO.manches }, (_, i) => api('/manche?n=' + (i + 1))));
+    JOURS = [{ date: INFO.date, type: INFO.difficulte === 'normal' ? 'standard' : INFO.difficulte, manches }];
+    let p;
+    try { p = await api('/partie?joueur=' + JOUEUR); }
+    catch (e) { if (e.status !== 404) throw e; JOUEUR = await joueurId(true); p = await api('/partie?joueur=' + JOUEUR); }
+    demarrerJour(p);
+  } catch (e) { horsLigne(() => chargerJour(nouveauJoueur)); }
+}
+function horsLigne(reessayer) {
+  ouvrir(`<h2>${t('oups')}</h2><p>${t('horsLigne')}</p><button class="btn-plein" id="btReessayer">${t('reessayer')}</button>`, null);
+  $('btReessayer').onclick = () => { fermer(); if (reessayer) reessayer(); };
+}
 function dateAffichee(iso) { const [a, m, d] = iso.split('-'); return L === 'fr' ? `${d}/${m}/${a}` : `${m}/${d}/${a}`; }
 const drapeau = code => code && /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...[...code].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '';
 const nomPays = f => f.properties[L] || f.properties.fr;
@@ -114,10 +149,10 @@ let phIdx = 0;
 // ---------- interface ----------
 function initUI() {
   $('btValider').onclick = valider;
-  $('btSuivant').onclick = () => { if (idx < 4) { idx++; afficherManche(); sauver(); } else finJour(); };
-  $('btTrad').onclick = () => { etat.trad = !etat.trad; afficherManche(true); sauver(); };
-  $('btFam').onclick = () => { etat.fam = true; afficherManche(true); sauver(); };
-  $('btNom').onclick = () => { etat.nom = true; afficherManche(true); sauver(); };
+  $('btSuivant').onclick = () => { if (idx < JOURS[0].manches.length - 1) { idx++; afficherManche(); } else finJour(); };
+  $('btTrad').onclick = () => { etat.trad = !etat.trad; afficherManche(true); };
+  $('btFam').onclick = () => acheterIndice('famille');
+  $('btNom').onclick = () => acheterIndice('nom');
   $('btlang').onclick = () => { L = L === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('langtap-ui', L); } catch (e) {} textes(); afficherManche(true); if (etat.fini) majResultat(); };
   $('btinfo').onclick = () => ouvrir(AIDE[L] + zoneTest(), 'btinfo');
   $('btstats').onclick = () => ouvrir(statsHTML(), 'btstats');
@@ -167,33 +202,33 @@ function textes() {
 }
 
 function enteteJour() {
-  const j = JOURS[jour], n = numeroDuJour(jour);
+  const j = JOURS[jour], n = INFO.numero;
   $('numero').textContent = '#' + n; $('mqNumero').textContent = '#' + n;
   $('date').textContent = dateAffichee(j.date); $('mqDate').textContent = dateAffichee(j.date);
   $('difficulte').textContent = `${t('difficulte')} : ${t(j.type)}`;
 }
 
-// ---------- sauvegarde de la partie (recharger la page reprend exactement où on en était) ----------
-const clePartie = () => 'langtap-partie-' + JOURS[jour].date;
+// ---------- reprise : l'état de la journée vient du serveur (recharger ne permet ni de rejouer ni d'annuler un indice) ----------
 let termine = false;
-function sauver() {
-  try { localStorage.setItem(clePartie(), JSON.stringify({ idx, totalJour, journal, termine,
-    etat: { trad: etat.trad, fam: etat.fam, nom: etat.nom, fini: etat.fini, clic: etat.fini ? etat.clic : null, res: etat.fini ? etat.res : null } })); } catch (e) {}
-}
-function lirePartie() { try { return JSON.parse(localStorage.getItem(clePartie()) || 'null'); } catch (e) { return null; } }
-
-function demarrerJour(i, neuve) {
-  jour = i; fermer();
-  if (neuve) try { localStorage.removeItem(clePartie()); } catch (e) {}
-  const s = lirePartie();
-  idx = s ? s.idx : 0; totalJour = s ? s.totalJour : 0; journal = s ? s.journal : []; termine = s ? !!s.termine : false;
+function demarrerJour(p) {
+  jour = 0; fermer();
+  REV = []; journal = []; totalJour = 0; BILAN = p.bilan || null;
+  const parManche = {}; p.manches.forEach(r => parManche[r.manche] = r);
+  JOURS[0].manches.forEach(m => {
+    const r = parManche[m.manche];
+    if (r && r.reponse) { REV[m.manche - 1] = zoneDe(r.reponse); totalJour += r.points; journal.push({ manche: m.manche, points: r.points, max: m.points, code: r.reponse.code }); }
+  });
+  termine = journal.length === JOURS[0].manches.length;
+  idx = termine ? journal.length - 1 : journal.length;
   enteteJour(); majScore(true);
   afficherManche();
-  if (s && s.etat) {
-    // indices déjà payés : impossible de se les faire « rembourser » en rechargeant
-    Object.assign(etat, { trad: s.etat.trad, fam: s.etat.fam, nom: s.etat.nom });
-    if (s.etat.fini) {
-      Object.assign(etat, { fini: true, clic: s.etat.clic, res: s.etat.res });
+  const r = parManche[idx + 1];
+  if (r) {
+    if (r.indices.famille) Object.assign(etat, { fam: true, famV: r.indices.famille });
+    if (r.indices.nom) Object.assign(etat, { nom: true, nomV: r.indices.nom });
+    if (r.reponse) {
+      const z = REV[idx];
+      Object.assign(etat, { fini: true, clic: r.clic, res: { d: r.d_km, bp: r.bon_pays, pts: r.points, proche: distanceZone(r.clic, z).proche } });
       poserClic(etat.clic); $('actions').classList.add('cache'); $('resultat').classList.remove('cache');
       majResultat(); dessinerReponse(false);
     }
@@ -201,19 +236,28 @@ function demarrerJour(i, neuve) {
   }
   if (termine) finJour();
 }
+async function acheterIndice(type) {
+  if (!etat || etat.fini || etat[type === 'famille' ? 'fam' : 'nom']) return;
+  $(type === 'famille' ? 'btFam' : 'btNom').disabled = true;
+  try {
+    const r = await api('/indice', { joueur: JOUEUR, manche: idx + 1, type });
+    if (type === 'famille') Object.assign(etat, { fam: true, famV: r.valeur }); else Object.assign(etat, { nom: true, nomV: r.valeur });
+  } catch (e) { horsLigne(); }
+  afficherManche(true);
+}
 const M = () => JOURS[jour].manches[idx];
 
 function afficherManche(garder) {
-  const m = M(), z = ZONES[m.code];
+  const m = M(), z = REV[idx];
   if (!garder) {
-    etat = { trad: false, fam: false, nom: false, clic: null, fini: false }; phIdx = 0;
+    etat = { trad: false, fam: false, nom: false, famV: null, nomV: null, clic: null, fini: false, envoi: false }; phIdx = 0;
     C.rep = null; poserClic(null);
     $('resultat').classList.add('cache'); $('actions').classList.remove('cache'); $('paysClic').textContent = ''; placerEtiquette();
     allerA(vueInitiale(), 500);
   }
   const j = JOURS[jour];
   const cn = COUL_NIV[m.niveau] === '#000000' ? '#e8e4da' : COUL_NIV[m.niveau];
-  $('scRound').textContent = `ROUND ${idx + 1}/5 · ${m.points} ${t('pts')}`; $('scNiv').textContent = t('niveaux')[m.niveau]; $('scNiv').style.color = cn;
+  $('scRound').textContent = `ROUND ${idx + 1}/${j.manches.length} · ${m.points} ${t('pts')}`; $('scNiv').textContent = t('niveaux')[m.niveau]; $('scNiv').style.color = cn;
   $('lmInfo').textContent = `${t('difficulte')} : ${t(j.type)} · ${dateAffichee(j.date)}`;
   // phrases
   const ph = $('phrases'); ph.innerHTML = '';
@@ -234,9 +278,10 @@ function afficherManche(garder) {
   };
   const bt = $('btTrad'); bt.disabled = false; bt.classList.toggle('revele', etat.trad); bt.querySelector('.i-nom').textContent = (etat.trad ? '✓ ' : '') + t('trad');
   bt.querySelector('.i-cout').textContent = t('gratuit'); bt.querySelector('.i-cout').classList.add('gratuit');
-  ind('btFam', etat.fam, t('fam'), '−25 %', z.famille[L]);
-  ind('btNom', etat.nom, t('nom'), '−50 %', nomLangue(z));
-  $('btValider').disabled = !etat.clic || etat.fini;
+  const famV = etat.famV || (z && z.famille), nomV = etat.nomV || z;
+  ind('btFam', etat.fam, t('fam'), '−25 %', famV ? famV[L] : null);
+  ind('btNom', etat.nom, t('nom'), '−50 %', nomV ? nomLangue(nomV) : null);
+  $('btValider').disabled = !etat.clic || etat.fini || etat.envoi;
   majPoints();
 }
 
@@ -400,7 +445,7 @@ function placerEtiquette() {
 }
 function poserClic(ll) { C.clic = ll ? proj(ll) : null; peindre(); }
 function preparerReponse() {
-  const z = ZONES[M().code];
+  const z = REV[idx];
   C.rep = {
     bons: z.bons_pays.filter(c => PAYS[c]).map(c => new Path2D(path(PAYS[c]))),
     zone: new Path2D(path({ type: 'Feature', geometry: z.geometry })),
@@ -420,36 +465,38 @@ function distanceZone(ll, z) {
   for (const c of sommets(z.geometry)) { const d = d3.geoDistance(ll, c); if (d < best) { best = d; proche = c; } }
   return { d: best * 6371, proche };
 }
-const dansBonPays = (ll, z) => z.bons_pays.find(c => PAYS[c] && d3.geoContains(PAYS[c], ll)) || null;
-
-function valider() {
-  if (!etat.clic || etat.fini) return;
-  const m = M(), z = ZONES[m.code];
-  const { d, proche } = distanceZone(etat.clic, z), bp = dansBonPays(etat.clic, z);
-  const E = Object.assign({}, CFG.distance_km, z.echelle || {});   // échelle propre à la langue (variétés de l'arabe)
-  const malus = (etat.fam ? CFG.indices.famille : 0) + (etat.nom ? CFG.indices.nom : 0);
-  const pts = Math.round(m.points * Math.exp(-d / (bp ? E.bon_pays : E.hors_bons_pays)) * (1 - malus));
-  etat.fini = true; etat.res = { d, bp, pts, proche };
-  totalJour += pts;
-  enregistrer({ ts: new Date().toISOString(), jour_test: jour + 1, numero: numeroDuJour(jour), date_cal: JOURS[jour].date, type: JOURS[jour].type, manche: idx + 1,
-    code: m.code, niveau: m.niveau, clic: etat.clic.map(v => +v.toFixed(3)), d_km: Math.round(d), bon_pays: bp,
-    indices: { traduction: etat.trad, famille: etat.fam, nom: etat.nom }, points: pts, max: m.points });
+// le score est calculé par le serveur ; ici on envoie le clic et on affiche ce qu'il renvoie
+async function valider() {
+  if (!etat.clic || etat.fini || etat.envoi) return;
+  const m = M(); etat.envoi = true; $('btValider').disabled = true;
+  let r;
+  try { r = await api('/reponse', { joueur: JOUEUR, manche: idx + 1, lon: +etat.clic[0].toFixed(4), lat: +etat.clic[1].toFixed(4) }); }
+  catch (e) { etat.envoi = false; $('btValider').disabled = false; horsLigne(); return; }
+  if (r.deja_jouee) return chargerJour();   // manche déjà jouée ailleurs (autre onglet) : on resynchronise
+  etat.envoi = false;
+  const z = REV[idx] = zoneDe(r.reponse);
+  etat.fini = true; etat.res = { d: r.d_km, bp: r.bon_pays, pts: r.points, proche: r.proche };
+  totalJour += r.points; BILAN = r.bilan || null;
+  journal.push({ manche: idx + 1, points: r.points, max: m.points, code: z.code });
+  enregistrer({ ts: new Date().toISOString(), jour_test: INFO.date, numero: INFO.numero, date_cal: INFO.date, type: JOURS[0].type, manche: idx + 1,
+    code: z.code, niveau: m.niveau, clic: etat.clic.map(v => +v.toFixed(3)), d_km: r.d_km, bon_pays: r.bon_pays,
+    indices: { traduction: etat.trad, famille: etat.fam, nom: etat.nom }, points: r.points, max: m.points });
   $('actions').classList.add('cache'); $('resultat').classList.remove('cache');
   majResultat(); majScore(); afficherManche(true); placerEtiquette();
-  dessinerReponse(true); sauver();
+  dessinerReponse(true);
 }
 function dessinerReponse(cadrage) {
-  const z = ZONES[M().code];
+  const z = REV[idx];
   preparerReponse(); peindre();
   cadrer(z, cadrage);
 }
 function majResultat() {
-  const m = M(), z = ZONES[m.code], r = etat.res;
+  const m = M(), z = REV[idx], r = etat.res;
   $('rPts').innerHTML = `+${r.pts} <small>/ ${m.points}</small>`; $('rPts').style.color = coulScore(r.pts / m.points);
   $('rDist').textContent = r.d === 0 ? t('dans') : `${Math.round(r.d).toLocaleString(L)} ${t('km')} · ${r.bp ? t('bon') : t('mauvais')}`;
   $('rLangue').textContent = nomLangue(z);
   $('rFam').textContent = `${t('famille')} : ${maj(z.famille[L])}`;
-  $('btSuivant').textContent = idx < 4 ? t('suivant') : t('voirfin');
+  $('btSuivant').textContent = idx < JOURS[0].manches.length - 1 ? t('suivant') : t('voirfin');
 }
 // cadrage après validation : on centre sur le milieu du segment clic → centre de la zone, et on zoome pour voir les deux
 function cadrer(z, anim = true) {
@@ -473,8 +520,6 @@ const lireScores = () => { try { return JSON.parse(localStorage.getItem(CLE_SCOR
 function enregistrer(r) {
   const a = lireScores(); a.push(r);
   try { localStorage.setItem(CLE_SCORES, JSON.stringify(a)); } catch (e) {}
-  journal.push(r);
-  if (CFG.endpoint_scores) fetch(CFG.endpoint_scores, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) }).catch(() => {});
 }
 // parties terminées : groupes de 5 manches consécutives d'un même jour
 function parties() {
@@ -490,29 +535,31 @@ function parties() {
 // ---------- fin de journée ----------
 const carre = r => r.points >= 0.9 * r.max ? '🟩' : r.points >= 0.5 * r.max ? '🟨' : r.points >= 0.2 * r.max ? '🟧' : '🟥';
 function finJour() {
-  if (!termine) { termine = true; sauver(); }
-  const s = journal, j = JOURS[jour], n = numeroDuJour(jour);
+  termine = true;
+  const s = journal, j = JOURS[jour], n = INFO.numero;
   const max = j.manches.reduce((a, m) => a + m.points, 0);
   const texte = `LangTap #${n} · ${totalJour}/${max}\n${s.map(carre).join('')}\nlebourbistan.com/games/langtap`;
-  ouvrir(`<h2>LangTap #${n}</h2><div class="fin-total">${totalJour}<small> / ${max}</small></div><div class="fin-carres">${s.map(carre).join('')}</div>
-    <table class="fin-liste">${s.map(r => `<tr><td>${t('round')} ${r.manche}</td><td>${nomLangue(ZONES[r.code])}</td><td>${r.points} / ${r.max}</td></tr>`).join('')}</table>
-    <button class="btn-plein" id="btPartager">${t('partager')}</button><button class="btn-creux" id="btRejouer">${t('rejouer')}</button>`, null);
+  ouvrir(`<h2>LangTap #${n}</h2><div class="fin-total">${totalJour}<small> / ${max}</small></div><div class="fin-carres">${s.map(carre).join('')}</div>${BILAN ? `<p class="fin-pool">${BILAN.mieux_que === null ? t('premier') : t('mieuxQue')(BILAN.mieux_que, BILAN.joueurs)}</p>` : ''}
+    <table class="fin-liste">${s.map(r => `<tr><td>${t('round')} ${r.manche}</td><td>${nomLangue(REV[r.manche - 1])}</td><td>${r.points} / ${r.max}</td></tr>`).join('')}</table>
+    <button class="btn-plein" id="btPartager">${t('partager')}</button>${INFO.beta ? `<button class="btn-creux" id="btRejouer">${t('rejouer')}</button>` : ''}`, null);
   $('btPartager').onclick = async () => {
     try { if (navigator.share) await navigator.share({ text: texte }); else { await navigator.clipboard.writeText(texte); $('btPartager').textContent = t('copie'); } }
     catch (e) { try { await navigator.clipboard.writeText(texte); $('btPartager').textContent = t('copie'); } catch (e2) {} }
   };
-  $('btRejouer').onclick = () => demarrerJour(jour, true);
+  if ($('btRejouer')) $('btRejouer').onclick = () => { fermer(); chargerJour(true); };
 }
 
 // ---------- fenêtres ----------
 function ouvrir(html, bouton) {
   $('fenContenu').innerHTML = html; $('voile').classList.remove('cache'); $('fenetre').classList.remove('cache');
   document.querySelectorAll('.navbt').forEach(b => b.classList.toggle('actif', b.id === bouton));
-  const s = $('choixJour'); if (s) s.onchange = () => demarrerJour(+s.value);
+  const s = $('choixDate'); if (s) s.onchange = () => { if (s.value) location.search = '?date=' + s.value; };
 }
 function fermer() { $('voile').classList.add('cache'); $('fenetre').classList.add('cache'); document.querySelectorAll('.navbt').forEach(b => b.classList.remove('actif')); }
 function zoneTest() {
-  return `<div class="test-zone">${t('test')} : <select id="choixJour">${JOURS.map((j, i) => `<option value="${i}"${i === jour ? ' selected' : ''}>#${numeroDuJour(i)} · ${dateAffichee(j.date)} · ${t(j.type)}</option>`).join('')}</select></div>`;
+  if (!INFO || !INFO.beta) return '';
+  return `<div class="test-zone">${t('test')} : <input type="date" id="choixDate" min="2027-01-01" max="2027-12-31" value="${DATE_FORCEE || ''}">
+    ${DATE_FORCEE ? ` · <a href="${location.pathname}">${t('jourBeta')}</a>` : ''}</div>`;
 }
 function statsHTML() {
   const p = parties();

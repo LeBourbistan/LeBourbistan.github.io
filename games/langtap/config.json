@@ -14,7 +14,5 @@
   "famille": 0.25,
   "nom": 0.5
  },
- "debut": "2027-01-01",
- "boucle_test": 7,
- "endpoint_scores": null
+ "api": "https://langtap-api.lebourbistan.workers.dev"
 }
