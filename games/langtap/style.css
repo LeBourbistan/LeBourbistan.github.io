@@ -283,3 +283,7 @@ body.social #btSuivant { padding: 8px; font-size: 13px; }
 button.lbl-indices, .lbl-indices { justify-self: start; align-self: start; padding: 6px 14px; border-radius: 14px; line-height: 1.2; background: var(--verre); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.12); text-shadow: none; }
 #menuMobile .drapeau-menu { font-size: 2.6rem; line-height: 1; }
 #menuMobile #mSocial.cache { display: none; }
+/* tant que la partie n'est pas chargée depuis le serveur : seule la carte est visible */
+body.attente #bandeau, body.attente #scoreCapsule, body.attente #actions, body.attente #paysClic { visibility: hidden; }
+.date-msg { color: var(--accent); margin-top: 6px; font-size: 13px; }
+.date-msg:empty { display: none; }

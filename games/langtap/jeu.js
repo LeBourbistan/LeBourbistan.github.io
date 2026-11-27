@@ -15,7 +15,7 @@ const T = {
     partager: 'Partager', copie: 'Copié !', rejouer: 'Rejouer (bêta : nouveau joueur)',
     mieuxQue: (p, n) => `Mieux que ${p} % des ${n} joueurs du jour`, premier: 'Premier à finir la partie du jour !',
     horsLigne: 'Impossible de joindre le serveur LangTap. Vérifie ta connexion et réessaie.', reessayer: 'Réessayer', oups: 'Oups',
-    jourBeta: 'jour de la bêta',
+    jourBeta: 'jour de la bêta', dateHors: 'Pas de partie à cette date. Choisis un jour de 2027.', retourBeta: 'Revenir au jour de la bêta',
     quitter: 'Quitter le mode réseaux', camKo: 'Caméra indisponible ici. Autorise l’accès à la caméra, ou ajoute ta vidéo au montage.',
     test: 'Bêta : jouer un autre jour', exportTxt: 'Scores enregistrés sur cet appareil (JSON)',
     autreLangue: 'English', social: 'Mode réseaux sociaux', infos: 'Infos',
@@ -33,7 +33,7 @@ const T = {
     partager: 'Share', copie: 'Copied!', rejouer: 'Replay (beta: new player)',
     mieuxQue: (p, n) => `Better than ${p}% of today's ${n} players`, premier: 'First to finish today’s game!',
     horsLigne: 'Could not reach the LangTap server. Check your connection and try again.', reessayer: 'Retry', oups: 'Oops',
-    jourBeta: 'beta day',
+    jourBeta: 'beta day', dateHors: 'No game on that date. Pick a day in 2027.', retourBeta: 'Back to the beta day',
     quitter: 'Leave social mode', camKo: 'Camera unavailable here. Allow camera access, or add your video when editing.',
     test: 'Beta: play another day', exportTxt: 'Scores recorded on this device (JSON)',
     autreLangue: 'Français', social: 'Social media mode', infos: 'Info',
@@ -133,7 +133,13 @@ async function chargerJour(nouveauJoueur) {
     try { p = await api('/partie?joueur=' + JOUEUR); }
     catch (e) { if (e.status !== 404) throw e; JOUEUR = await joueurId(true); p = await api('/partie?joueur=' + JOUEUR); }
     demarrerJour(p);
-  } catch (e) { horsLigne(() => chargerJour(nouveauJoueur)); }
+  } catch (e) {
+    // date forcée hors du calendrier (le sélecteur de date d'iOS ignore min/max) : on propose de revenir au jour normal
+    if (e.status === 404 && DATE_FORCEE) {
+      ouvrir(`<h2>${t('oups')}</h2><p>${t('dateHors')}</p><button class="btn-plein" id="btRetour">${t('retourBeta')}</button>`, null);
+      $('btRetour').onclick = () => { location.href = location.pathname; };
+    } else horsLigne(() => chargerJour(nouveauJoueur));
+  }
 }
 function horsLigne(reessayer) {
   ouvrir(`<h2>${t('oups')}</h2><p>${t('horsLigne')}</p><button class="btn-plein" id="btReessayer">${t('reessayer')}</button>`, null);
@@ -212,7 +218,7 @@ function enteteJour() {
 // ---------- reprise : l'état de la journée vient du serveur (recharger ne permet ni de rejouer ni d'annuler un indice) ----------
 let termine = false;
 function demarrerJour(p) {
-  jour = 0; fermer();
+  jour = 0; fermer(); document.body.classList.remove('attente');
   REV = []; journal = []; totalJour = 0; BILAN = p.bilan || null;
   const parManche = {}; p.manches.forEach(r => parManche[r.manche] = r);
   JOURS[0].manches.forEach(m => {
@@ -569,13 +575,17 @@ function finJour() {
 function ouvrir(html, bouton) {
   $('fenContenu').innerHTML = html; $('voile').classList.remove('cache'); $('fenetre').classList.remove('cache');
   document.querySelectorAll('.navbt').forEach(b => b.classList.toggle('actif', b.id === bouton));
-  const s = $('choixDate'); if (s) s.onchange = () => { if (s.value) location.search = '?date=' + s.value; };
+  const s = $('choixDate');
+  if (s) s.onchange = () => {
+    if (/^2027-\d{2}-\d{2}$/.test(s.value)) location.search = '?date=' + s.value;
+    else if (s.value) $('dateMsg').textContent = t('dateHors');
+  };
 }
 function fermer() { $('voile').classList.add('cache'); $('fenetre').classList.add('cache'); document.querySelectorAll('.navbt').forEach(b => b.classList.remove('actif')); }
 function zoneTest() {
   if (!INFO || !INFO.beta) return '';
   return `<div class="test-zone">${t('test')} : <input type="date" id="choixDate" min="2027-01-01" max="2027-12-31" value="${DATE_FORCEE || ''}">
-    ${DATE_FORCEE ? ` · <a href="${location.pathname}">${t('jourBeta')}</a>` : ''}</div>`;
+    ${DATE_FORCEE ? ` · <a href="${location.pathname}">${t('jourBeta')}</a>` : ''}<div id="dateMsg" class="date-msg"></div></div>`;
 }
 function statsHTML() {
   const p = parties();
