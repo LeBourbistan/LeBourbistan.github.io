@@ -58,6 +58,7 @@ function injectNav(activePage) {
   window.addEventListener('scroll', () => {
     nav.classList.toggle('scrolled', window.scrollY > 40);
   });
+  if (typeof langtapBadge === 'function') langtapBadge();
 }
 
 // ---- Injection footer ----
@@ -79,3 +80,22 @@ function injectFooter() {
     <p class="footer-tagline">Photographe &amp; vidéaste<br>d'aventures et de documentaires</p>
   `;
 }
+
+// ---- Badge LangTap (« beta », puis « coming soon », puis rien à la sortie) ----
+// Dates en heure de Paris, alignées sur le backend du jeu : bêta publique jusqu'au 07/12/2026, sortie le 01/01/2027.
+function langtapBadge() {
+  const auj = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  const texte = auj < '2026-12-08' ? 'beta' : auj < '2027-01-01' ? 'coming soon' : '';
+  if (!texte) return;
+  if (!document.getElementById('lt-badge-style')) {
+    const st = document.createElement('style');
+    st.id = 'lt-badge-style';
+    st.textContent = '.lt-badge{font-size:.55em;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#ff5a36;margin-left:.3em;vertical-align:super;line-height:0;white-space:nowrap}';
+    document.head.appendChild(st);
+  }
+  document.querySelectorAll('a[href$="games/langtap/"]').forEach(a => {
+    if (a.querySelector('.lt-badge')) return;
+    const b = document.createElement('sup'); b.className = 'lt-badge'; b.textContent = texte; a.appendChild(b);
+  });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', langtapBadge); else langtapBadge();
