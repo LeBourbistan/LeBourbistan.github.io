@@ -290,3 +290,5 @@ button.lbl-indices, .lbl-indices { justify-self: start; align-self: start; paddi
 body.attente #bandeau, body.attente #scoreCapsule, body.attente #actions, body.attente #paysClic { visibility: hidden; }
 .date-msg { color: var(--accent); margin-top: 6px; font-size: 13px; }
 .date-msg:empty { display: none; }
+/* « bientôt » : pas de croix, la fenêtre reste ouverte */
+body.bientot #btFermer { display: none; }

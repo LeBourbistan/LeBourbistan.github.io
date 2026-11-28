@@ -15,7 +15,7 @@ const T = {
     partager: 'Partager', copie: 'Copié !', rejouer: 'Rejouer (bêta : nouveau joueur)',
     rang: (r, n) => `${r}${r === 1 ? 'er' : 'e'} sur ${n} joueurs du jour`, mieuxQue: p => `mieux que ${p} % d'entre eux`, premier: 'Premier à finir la partie du jour !',
     horsLigne: 'Impossible de joindre le serveur LangTap. Vérifie ta connexion et réessaie.', reessayer: 'Réessayer', oups: 'Oups',
-    jourBeta: 'jour de la bêta', sources: 'Source', phrase: 'phrase', dateHors: 'Pas de partie à cette date. Choisis un jour de 2027.', retourBeta: 'Revenir au jour de la bêta',
+    jourBeta: 'jour de la bêta', bientotTitre: 'LangTap arrive le 1er janvier 2027', bientotTxt: 'La bêta est terminée, merci d’avoir joué ! Reviens le 1er janvier pour la première vraie partie.', plusQue: n => n > 1 ? `Plus que <strong>${n} jours</strong>.` : 'C’est pour <strong>demain</strong> !', sources: 'Source', phrase: 'phrase', dateHors: 'Pas de partie à cette date. Choisis un jour de 2027.', retourBeta: 'Revenir au jour de la bêta',
     quitter: 'Quitter le mode réseaux', camKo: 'Caméra indisponible ici. Autorise l’accès à la caméra, ou ajoute ta vidéo au montage.',
     test: 'Bêta : jouer un autre jour',
     autreLangue: 'English', social: 'Mode réseaux sociaux', infos: 'Infos',
@@ -33,7 +33,7 @@ const T = {
     partager: 'Share', copie: 'Copied!', rejouer: 'Replay (beta: new player)',
     rang: (r, n) => `${r}${[, 'st', 'nd', 'rd'][(r % 100 - 20) % 10] || [, 'st', 'nd', 'rd'][r % 100] || 'th'} of today's ${n} players`, mieuxQue: p => `better than ${p}% of them`, premier: 'First to finish today’s game!',
     horsLigne: 'Could not reach the LangTap server. Check your connection and try again.', reessayer: 'Retry', oups: 'Oops',
-    jourBeta: 'beta day', sources: 'Source', phrase: 'sentence', dateHors: 'No game on that date. Pick a day in 2027.', retourBeta: 'Back to the beta day',
+    jourBeta: 'beta day', bientotTitre: 'LangTap launches on January 1st, 2027', bientotTxt: 'The beta is over, thanks for playing! Come back on January 1st for the first real game.', plusQue: n => n > 1 ? `Only <strong>${n} days</strong> to go.` : 'It’s <strong>tomorrow</strong>!', sources: 'Source', phrase: 'sentence', dateHors: 'No game on that date. Pick a day in 2027.', retourBeta: 'Back to the beta day',
     quitter: 'Leave social mode', camKo: 'Camera unavailable here. Allow camera access, or add your video when editing.',
     test: 'Beta: play another day',
     autreLangue: 'Français', social: 'Social media mode', infos: 'Info',
@@ -137,6 +137,7 @@ async function chargerJour(nouveauJoueur) {
   try {
     JOUEUR = await joueurId(nouveauJoueur);
     INFO = await api('/jour');
+    if (INFO.ferme) return afficherBientot();
     const manches = await Promise.all(Array.from({ length: INFO.manches }, (_, i) => api('/manche?n=' + (i + 1))));
     JOURS = [{ date: INFO.date, type: INFO.difficulte === 'normal' ? 'standard' : INFO.difficulte, manches }];
     let p;
@@ -150,6 +151,13 @@ async function chargerJour(nouveauJoueur) {
       $('btRetour').onclick = () => { location.href = location.pathname; };
     } else horsLigne(() => chargerJour(nouveauJoueur));
   }
+}
+// entre la fin de la bêta publique et la sortie : fenêtre « bientôt » qu'on ne peut pas fermer
+let BIENTOT = false;
+function afficherBientot() {
+  BIENTOT = true; document.body.classList.add('bientot');
+  const jours = Math.max(1, Math.ceil((Date.parse((INFO.ouverture || '2027-01-01') + 'T00:00:00+01:00') - Date.now()) / 86400000));
+  ouvrir(`<h2>${t('bientotTitre')}</h2><p>${t('bientotTxt')}</p><p class="fin-pool">${t('plusQue')(jours)}</p>`, null);
 }
 function horsLigne(reessayer) {
   ouvrir(`<h2>${t('oups')}</h2><p>${t('horsLigne')}</p><button class="btn-plein" id="btReessayer">${t('reessayer')}</button>`, null);
@@ -170,7 +178,7 @@ function initUI() {
   $('btTrad').onclick = () => { etat.trad = !etat.trad; afficherManche(true); };
   $('btFam').onclick = () => acheterIndice('famille');
   $('btNom').onclick = () => acheterIndice('nom');
-  $('btlang').onclick = () => { L = L === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('langtap-ui', L); } catch (e) {} textes(); afficherManche(true); if (etat.fini) majResultat(); };
+  $('btlang').onclick = () => { L = L === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('langtap-ui', L); } catch (e) {} textes(); if (BIENTOT || !JOURS) { if (BIENTOT) afficherBientot(); return; } afficherManche(true); if (etat.fini) majResultat(); };
   $('btinfo').onclick = () => ouvrir(AIDE[L] + zoneTest(), 'btinfo');
   $('btstats').onclick = () => ouvrir(statsHTML(), 'btstats');
   $('btFermer').onclick = fermer; $('voile').onclick = fermer;
@@ -594,7 +602,7 @@ function ouvrir(html, bouton) {
     else if (s.value) $('dateMsg').textContent = t('dateHors');
   };
 }
-function fermer() { $('voile').classList.add('cache'); $('fenetre').classList.add('cache'); document.querySelectorAll('.navbt').forEach(b => b.classList.remove('actif')); }
+function fermer() { if (BIENTOT) return afficherBientot(); $('voile').classList.add('cache'); $('fenetre').classList.add('cache'); document.querySelectorAll('.navbt').forEach(b => b.classList.remove('actif')); }
 function zoneTest() {
   if (!INFO || !INFO.cle) return '';
   return `<div class="test-zone">${t('test')} : <input type="date" id="choixDate" min="2027-01-01" max="2027-12-31" value="${DATE_FORCEE || ''}">
