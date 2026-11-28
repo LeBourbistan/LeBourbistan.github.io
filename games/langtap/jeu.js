@@ -13,7 +13,7 @@ const T = {
     stats: 'Stats', parties: 'parties', moyenne: 'moyenne', record: 'record', serie: 'série',
     repartition: 'Répartition des scores', aucune: 'Aucune partie terminée pour l’instant.',
     partager: 'Partager', copie: 'Copié !', rejouer: 'Rejouer (bêta : nouveau joueur)',
-    mieuxQue: (p, n) => `Mieux que ${p} % des ${n} joueurs du jour`, premier: 'Premier à finir la partie du jour !',
+    rang: (r, n) => `${r}${r === 1 ? 'er' : 'e'} sur ${n} joueurs du jour`, mieuxQue: p => `mieux que ${p} % d'entre eux`, premier: 'Premier à finir la partie du jour !',
     horsLigne: 'Impossible de joindre le serveur LangTap. Vérifie ta connexion et réessaie.', reessayer: 'Réessayer', oups: 'Oups',
     jourBeta: 'jour de la bêta', sources: 'Source', phrase: 'phrase', dateHors: 'Pas de partie à cette date. Choisis un jour de 2027.', retourBeta: 'Revenir au jour de la bêta',
     quitter: 'Quitter le mode réseaux', camKo: 'Caméra indisponible ici. Autorise l’accès à la caméra, ou ajoute ta vidéo au montage.',
@@ -31,7 +31,7 @@ const T = {
     stats: 'Stats', parties: 'games', moyenne: 'average', record: 'best', serie: 'streak',
     repartition: 'Score distribution', aucune: 'No finished game yet.',
     partager: 'Share', copie: 'Copied!', rejouer: 'Replay (beta: new player)',
-    mieuxQue: (p, n) => `Better than ${p}% of today's ${n} players`, premier: 'First to finish today’s game!',
+    rang: (r, n) => `${r}${[, 'st', 'nd', 'rd'][(r % 100 - 20) % 10] || [, 'st', 'nd', 'rd'][r % 100] || 'th'} of today's ${n} players`, mieuxQue: p => `better than ${p}% of them`, premier: 'First to finish today’s game!',
     horsLigne: 'Could not reach the LangTap server. Check your connection and try again.', reessayer: 'Retry', oups: 'Oops',
     jourBeta: 'beta day', sources: 'Source', phrase: 'sentence', dateHors: 'No game on that date. Pick a day in 2027.', retourBeta: 'Back to the beta day',
     quitter: 'Leave social mode', camKo: 'Camera unavailable here. Allow camera access, or add your video when editing.',
@@ -85,7 +85,16 @@ let svg, proj, path, zoom, W, H, kZoom = 1, kMin = 1, HAUT = 0;   // HAUT : haut
 const ZOOM_MAX = 40, LARGEUR_REF = 1440, ZOOM_OMBRE = 6;   // zoom max ×40 sur un écran de 1440 px ; même finesse au km près sur les écrans plus étroits
 
 let JOUEUR = null, INFO = null, REV = [], BILAN = null;   // REV[i] : réponse révélée de la manche i (zone, langue, famille)
-const DATE_FORCEE = new URLSearchParams(location.search).get('date');   // bêta seulement : le serveur l'ignore ensuite
+const DATE_FORCEE = new URLSearchParams(location.search).get('date');   // bêta, avec la clé seulement : le serveur l'ignore sinon
+// clé de bêta d'Ian : ouverte une fois via ?cle=..., gardée sur l'appareil puis retirée de l'adresse
+const CLE_BETA = (() => {
+  const u = new URL(location.href), c = u.searchParams.get('cle');
+  try {
+    if (c) { localStorage.setItem('langtap-cle', c); u.searchParams.delete('cle'); history.replaceState(null, '', u.pathname + u.search); }
+    return localStorage.getItem('langtap-cle');
+  } catch (e) { return c; }
+})();
+const SEUIL_POURCENT = 50;   // « mieux que X % » seulement à partir de 50 joueurs dans la journée
 
 Promise.all(['config.json', 'data/monde.topo.json', 'data/lacs.topo.json', 'data/monde_lite.topo.json', 'data/regions.topo.json'].map(u => fetch(u + '?v=' + (window.LT_VERSION || '')).then(r => r.json())))
   .then(([c, topo, lacs, lite, reg]) => {
@@ -108,7 +117,8 @@ Promise.all(['config.json', 'data/monde.topo.json', 'data/lacs.topo.json', 'data
 // ---------- API ----------
 async function api(chemin, corps) {
   const url = CFG.api + chemin + (DATE_FORCEE ? (chemin.includes('?') ? '&' : '?') + 'date=' + encodeURIComponent(DATE_FORCEE) : '');
-  const r = await fetch(url, corps ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) } : {});
+  const h = CLE_BETA ? { 'X-LangTap-Cle': CLE_BETA } : {};
+  const r = await fetch(url, corps ? { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(corps) } : { headers: h });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(d.erreur || 'HTTP ' + r.status); e.status = r.status; throw e; }
   return d;
@@ -564,9 +574,9 @@ function finJour() {
   const s = journal, j = JOURS[jour], n = INFO.numero;
   const max = j.manches.reduce((a, m) => a + m.points, 0);
   const texte = `LangTap #${n} · ${totalJour}/${max}\n${s.map(carre).join('')}\nlebourbistan.com/games/langtap`;
-  ouvrir(`<h2>LangTap #${n}</h2><div class="fin-total">${totalJour}<small> / ${max}</small></div><div class="fin-carres">${s.map(carre).join('')}</div>${BILAN ? `<p class="fin-pool">${BILAN.mieux_que === null ? t('premier') : t('mieuxQue')(BILAN.mieux_que, BILAN.joueurs)}</p>` : ''}
+  ouvrir(`<h2>LangTap #${n}</h2><div class="fin-total">${totalJour}<small> / ${max}</small></div><div class="fin-carres">${s.map(carre).join('')}</div>${BILAN ? `<p class="fin-pool">${BILAN.joueurs <= 1 ? t('premier') : t('rang')(BILAN.rang, BILAN.joueurs) + (BILAN.joueurs >= SEUIL_POURCENT && BILAN.mieux_que !== null ? ', ' + t('mieuxQue')(BILAN.mieux_que) : '')}</p>` : ''}
     <table class="fin-liste">${s.map(r => `<tr><td>${t('round')} ${r.manche}</td><td>${nomLangue(REV[r.manche - 1])}</td><td>${r.points} / ${r.max}</td></tr>`).join('')}</table>
-    <button class="btn-plein" id="btPartager">${t('partager')}</button>${INFO.beta ? `<button class="btn-creux" id="btRejouer">${t('rejouer')}</button>` : ''}`, null);
+    <button class="btn-plein" id="btPartager">${t('partager')}</button>${INFO.cle ? `<button class="btn-creux" id="btRejouer">${t('rejouer')}</button>` : ''}`, null);
   $('btPartager').onclick = async () => {
     try { if (navigator.share) await navigator.share({ text: texte }); else { await navigator.clipboard.writeText(texte); $('btPartager').textContent = t('copie'); } }
     catch (e) { try { await navigator.clipboard.writeText(texte); $('btPartager').textContent = t('copie'); } catch (e2) {} }
@@ -586,7 +596,7 @@ function ouvrir(html, bouton) {
 }
 function fermer() { $('voile').classList.add('cache'); $('fenetre').classList.add('cache'); document.querySelectorAll('.navbt').forEach(b => b.classList.remove('actif')); }
 function zoneTest() {
-  if (!INFO || !INFO.beta) return '';
+  if (!INFO || !INFO.cle) return '';
   return `<div class="test-zone">${t('test')} : <input type="date" id="choixDate" min="2027-01-01" max="2027-12-31" value="${DATE_FORCEE || ''}">
     ${DATE_FORCEE ? ` · <a href="${location.pathname}">${t('jourBeta')}</a>` : ''}<div id="dateMsg" class="date-msg"></div></div>`;
 }
