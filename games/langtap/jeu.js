@@ -203,6 +203,7 @@ function initUI() {
   $('phSuiv').onclick = () => { phIdx = (phIdx + 1) % M().phrases.length; montrerPhrase(); };
   $('btquitterSocial').onclick = () => modeSocial(false);
   // la carte se redessine dès que la scène change de taille (polices chargées, phrases longues, rotation, mode réseaux)
+  if (document.fonts) document.fonts.ready.then(() => placerValider());   // largeur du libellé exacte une fois les polices chargées
   const ro = new ResizeObserver(() => { clearTimeout(window._rz); window._rz = setTimeout(redimensionner, 80); }); ro.observe($('scene')); ro.observe($('bandeau'));
   textes();
 }
@@ -222,7 +223,9 @@ function textes() {
   $('btsocial').title = t('social');
   $('lblstats').textContent = t('stats'); $('lblinfo').textContent = t('infos'); majLblIndices();
   $('mInfo').textContent = t('infos'); $('mStats').textContent = t('stats'); $('mLang').textContent = L === 'fr' ? '🇬🇧' : '🇫🇷'; $('mLang').title = t('autreLangue'); $('mSocial').title = t('social');
-  $('btValider').textContent = t('valider'); $('btquitterSocial').title = t('quitter');
+  // libellé + coche : la coche remplace le libellé quand le bouton est trop étroit (petits écrans)
+  $('btValider').innerHTML = `<span class="lbl">${t('valider')}</span><svg class="coche" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4.5,12.5 9.5,17.5 19.5,6.5"/></svg>`;
+  $('btValider').setAttribute('aria-label', t('valider')); requestAnimationFrame(placerValider); $('btquitterSocial').title = t('quitter');
   if (jour != null) enteteJour();
 }
 
@@ -314,9 +317,13 @@ function afficherManche(garder) {
 function placerValider() {
   const a = $('actions'), cap = $('scoreCapsule');
   // desktop : mêmes dimensions que la capsule de score, en bas à droite (symétrique)
-  if (!estMobile()) { a.style.left = ''; a.style.width = cap.offsetWidth + 'px'; a.style.height = cap.offsetHeight + 'px'; return; }
+  if (!estMobile()) { a.style.left = ''; a.style.width = cap.offsetWidth + 'px'; a.style.height = cap.offsetHeight + 'px'; $('btValider').classList.remove('compact'); return; }
   a.style.width = '';
   a.style.left = (cap.offsetLeft + cap.offsetWidth + 8) + 'px'; a.style.height = cap.offsetHeight + 'px';
+  // libellé trop large pour le bouton : on n'affiche que la coche
+  const b = $('btValider'), lbl = b.querySelector('.lbl');
+  b.classList.remove('compact');
+  if (lbl && lbl.offsetWidth + 28 > b.clientWidth) b.classList.add('compact');
 }
 function majPoints() {
   requestAnimationFrame(placerValider);
