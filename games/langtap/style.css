@@ -248,7 +248,7 @@ body.social #webcam { display: block; position: relative; margin: 12px 12px 0; b
 body.social #marque { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 7px 12px; border-radius: 10px; background: var(--noir); border: 1px solid #222; }
 #marque img { height: 16px; }
 .mq-titre { font-family: var(--serif); font-weight: 700; font-size: 20px; }
-.mq-titre span { color: var(--accent); }
+.mq-titre span { color: var(--gris); font-weight: 600; }
 .mq-date { font-size: 11px; color: var(--gris); }
 .mq-url { margin-left: auto; font-size: 11px; color: var(--gris); }
 body.social #bandeau { padding: 8px 12px 0; }
@@ -298,3 +298,23 @@ body.bientot #btFermer { display: none; }
 #btValider .coche { display: none; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
 #btValider.compact .lbl { display: none; }
 #btValider.compact .coche { display: block; }
+
+/* ---------- tutoriel (première visite) ---------- */
+#tuto { grid-column: 1; max-width: 560px; background: rgba(16,16,20,.82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: 1px solid rgba(232,196,106,.45); box-shadow: 0 8px 30px rgba(0,0,0,.3); border-radius: var(--rayon); padding: 14px 18px; font-size: 15px; line-height: 1.45; }
+#tuto .tuto-txt strong { color: #fff; }
+#tuto .t-vert { color: #3ecf6e; } #tuto .t-or { color: #f2c14e; }
+#tuto .tuto-bas { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+#tuto .tuto-num { font-size: 12px; color: var(--gris); letter-spacing: .08em; }
+#tuto .tuto-passer { background: none; border: 0; color: var(--gris); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; padding: 4px 0; }
+#tuto .tuto-bt { margin-left: auto; padding: 8px 20px; min-width: 0; }
+@media (max-width: 700px) { #tuto { max-width: none; font-size: 14px; padding: 10px 14px; } }
+body.tuto #btSuivant, body.tuto #sousTitre .sep { display: none; }
+.tuto-focus { outline: 3px solid #e8c46a; outline-offset: 4px; animation: tutoPulse 1.6s ease-in-out infinite; }
+@keyframes tutoPulse { 50% { outline-color: rgba(232,196,106,.35); outline-offset: 7px; } }
+#sonar { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px rgba(255,255,255,.85); pointer-events: none; z-index: 2; }
+#sonar::before, #sonar::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--accent); animation: sonar 1.8s ease-out infinite; }
+#sonar::after { animation-delay: .9s; }
+@keyframes sonar { from { transform: scale(1); opacity: .9; } to { transform: scale(4.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tuto-focus, #sonar::before, #sonar::after { animation: none; } }
+#btmenu.tuto-focus { border-radius: 10px; }

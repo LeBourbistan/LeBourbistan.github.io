@@ -15,7 +15,15 @@ const T = {
     partager: 'Partager', copie: 'Copié !', rejouer: 'Rejouer (bêta : nouveau joueur)',
     rang: (r, n) => `${r}${r === 1 ? 'er' : 'e'} sur ${n} joueurs du jour`, mieuxQue: p => `mieux que ${p} % d'entre eux`, premier: 'Premier à finir la partie du jour !',
     horsLigne: 'Impossible de joindre le serveur LangTap. Vérifie ta connexion et réessaie.', reessayer: 'Réessayer', oups: 'Oups',
-    jourBeta: 'jour de la bêta', bientotTitre: 'LangTap arrive le 1er janvier 2027', bientotTxt: 'La bêta est terminée, merci d’avoir joué ! Reviens le 1er janvier pour la première vraie partie.', plusQue: n => n > 1 ? `Plus que <strong>${n} jours</strong>.` : 'C’est pour <strong>demain</strong> !', sources: 'Source', phrase: 'phrase', dateHors: 'Pas de partie à cette date. Choisis un jour de 2027.', retourBeta: 'Revenir au jour de la bêta',
+    jourBeta: 'jour de la bêta',
+    tutoTitre: 'Tutoriel', tutoPasser: 'Passer le tutoriel', tutoSuivant: 'Suivant', tutoGo: 'C’est parti !', revoirTuto: 'Revoir le tutoriel',
+    tuto1: 'Bienvenue dans LangTap ! Fais glisser la carte et zoome pour prendre tes repères.',
+    tuto2: 'Voici une phrase mystère. Ton but : trouver où sa langue est parlée. Celle-ci, c’est du <strong>catalan</strong>.',
+    tuto3: 'Touche la carte là où tu penses qu’on parle catalan.',
+    tuto4: 'Appuie sur <strong>Valider</strong> pour confirmer.',
+    tuto5: 'En <strong class="t-vert">vert</strong>, la zone où la langue est parlée : tape dedans et tu marques 100 % des points. Plus tu t’en éloignes, moins tu en marques.',
+    tuto6: 'En <strong class="t-or">jaune</strong>, des pays où elle est aussi parlée, hors de sa zone exacte : y taper coûte moins de points qu’ailleurs. Partout ailleurs, c’est raté.',
+    tuto7: 'Bloqué ? La traduction est gratuite, la famille de langues coûte 25 % des points, le nom de la langue 50 %. Les règles sont dans <strong>Infos</strong>. Prêt ?', bientotTitre: 'LangTap arrive le 1er janvier 2027', bientotTxt: 'La bêta est terminée, merci d’avoir joué ! Reviens le 1er janvier pour la première vraie partie.', plusQue: n => n > 1 ? `Plus que <strong>${n} jours</strong>.` : 'C’est pour <strong>demain</strong> !', sources: 'Source', phrase: 'phrase', dateHors: 'Pas de partie à cette date. Choisis un jour de 2027.', retourBeta: 'Revenir au jour de la bêta',
     quitter: 'Quitter le mode réseaux', camKo: 'Caméra indisponible ici. Autorise l’accès à la caméra, ou ajoute ta vidéo au montage.',
     test: 'Bêta : jouer un autre jour',
     autreLangue: 'English', social: 'Mode réseaux sociaux', infos: 'Infos',
@@ -33,7 +41,15 @@ const T = {
     partager: 'Share', copie: 'Copied!', rejouer: 'Replay (beta: new player)',
     rang: (r, n) => `${r}${[, 'st', 'nd', 'rd'][(r % 100 - 20) % 10] || [, 'st', 'nd', 'rd'][r % 100] || 'th'} of today's ${n} players`, mieuxQue: p => `better than ${p}% of them`, premier: 'First to finish today’s game!',
     horsLigne: 'Could not reach the LangTap server. Check your connection and try again.', reessayer: 'Retry', oups: 'Oops',
-    jourBeta: 'beta day', bientotTitre: 'LangTap launches on January 1st, 2027', bientotTxt: 'The beta is over, thanks for playing! Come back on January 1st for the first real game.', plusQue: n => n > 1 ? `Only <strong>${n} days</strong> to go.` : 'It’s <strong>tomorrow</strong>!', sources: 'Source', phrase: 'sentence', dateHors: 'No game on that date. Pick a day in 2027.', retourBeta: 'Back to the beta day',
+    jourBeta: 'beta day',
+    tutoTitre: 'Tutorial', tutoPasser: 'Skip tutorial', tutoSuivant: 'Next', tutoGo: 'Let’s go!', revoirTuto: 'Replay the tutorial',
+    tuto1: 'Welcome to LangTap! Drag the map and zoom in to get your bearings.',
+    tuto2: 'This is a mystery sentence. Your goal: find where its language is spoken. This one is <strong>Catalan</strong>.',
+    tuto3: 'Tap the map where you think Catalan is spoken.',
+    tuto4: 'Press <strong>Confirm</strong> to lock it in.',
+    tuto5: '<strong class="t-vert">Green</strong> is where the language is spoken: tap inside for 100% of the points. The further away, the fewer points.',
+    tuto6: '<strong class="t-or">Yellow</strong> marks countries where it’s also spoken, outside its exact area: tapping there costs fewer points. Anywhere else is a miss.',
+    tuto7: 'Stuck? The translation is free, the language family costs 25% of the points, the language name 50%. Rules are in <strong>Info</strong>. Ready?', bientotTitre: 'LangTap launches on January 1st, 2027', bientotTxt: 'The beta is over, thanks for playing! Come back on January 1st for the first real game.', plusQue: n => n > 1 ? `Only <strong>${n} days</strong> to go.` : 'It’s <strong>tomorrow</strong>!', sources: 'Source', phrase: 'sentence', dateHors: 'No game on that date. Pick a day in 2027.', retourBeta: 'Back to the beta day',
     quitter: 'Leave social mode', camKo: 'Camera unavailable here. Allow camera access, or add your video when editing.',
     test: 'Beta: play another day',
     autreLangue: 'Français', social: 'Social media mode', infos: 'Info',
@@ -138,6 +154,7 @@ async function chargerJour(nouveauJoueur) {
     JOUEUR = await joueurId(nouveauJoueur);
     INFO = await api('/jour');
     if (INFO.ferme) return afficherBientot();
+    if (tutoAFaire()) return lancerTuto(() => chargerJour(nouveauJoueur));
     const manches = await Promise.all(Array.from({ length: INFO.manches }, (_, i) => api('/manche?n=' + (i + 1))));
     JOURS = [{ date: INFO.date, type: INFO.difficulte === 'normal' ? 'standard' : INFO.difficulte, manches }];
     let p;
@@ -152,6 +169,68 @@ async function chargerJour(nouveauJoueur) {
     } else horsLigne(() => chargerJour(nouveauJoueur));
   }
 }
+// ---------- tutoriel : première visite sur l'appareil (manche d'essai en catalan, jouée sans le serveur) ----------
+const CLE_TUTO = 'langtap-tuto-vu';
+let TUTO = null;
+function tutoAFaire() {
+  if (document.body.classList.contains('social')) return false;
+  try { return !localStorage.getItem(CLE_TUTO); } catch (e) { return false; }
+}
+async function lancerTuto(suite) {
+  let d; try { d = await fetch('data/tuto.json?v=' + (window.LT_VERSION || '')).then(r => r.json()); } catch (e) { return finTuto(suite); }
+  TUTO = { etape: 0, zone: d.zone, cible: d.cible, suite, infoReel: INFO, mvt: 0 };
+  INFO = { numero: '', date: '', manches: 1, beta: false, cle: false, tuto: true };
+  JOURS = [{ date: '', type: 'standard', manches: [{ manche: 1, points: 100, niveau: 1, phrases: d.phrases }] }];
+  jour = 0; idx = 0; REV = []; journal = []; totalJour = 0; BILAN = null; termine = false;
+  fermer(); document.body.classList.remove('attente'); document.body.classList.add('tuto');
+  enteteJour(); majScore(true); afficherManche();
+  etapeTuto(1);
+}
+const FOCUS_TUTO = { 2: () => ['phrasesBloc'], 4: () => ['btValider'], 5: () => ['resultat'],
+  7: () => estMobile() ? ['lblindicesM', 'btmenu'] : ['indices', 'btinfo'] };
+function etapeTuto(n, sansCadrage) {
+  if (!TUTO) return;
+  TUTO.etape = n;
+  document.querySelectorAll('.tuto-focus').forEach(e => e.classList.remove('tuto-focus'));
+  (FOCUS_TUTO[n] ? FOCUS_TUTO[n]() : []).forEach(id => { if ($(id)) $(id).classList.add('tuto-focus'); });
+  let b = $('tuto');
+  if (!b) { b = document.createElement('div'); b.id = 'tuto'; $('bandeau').appendChild(b); }
+  const bouton = [2, 5, 6].includes(n) ? t('tutoSuivant') : n === 7 ? t('tutoGo') : '';
+  b.innerHTML = `<div class="tuto-txt">${t('tuto' + n)}</div><div class="tuto-bas"><span class="tuto-num">${n}/7</span>`
+    + `<button class="tuto-passer" id="tutoPasser">${t('tutoPasser')}</button>${bouton ? `<button class="btn-plein tuto-bt" id="tutoBt">${bouton}</button>` : ''}</div>`;
+  $('tutoPasser').onclick = () => finTuto();
+  if ($('tutoBt')) $('tutoBt').onclick = () => n < 7 ? etapeTuto(n + 1) : finTuto();
+  sonar(n === 3);
+  if (n === 3 && !sansCadrage) requestAnimationFrame(cadrerTuto);
+}
+// amène l'Espagne dans la partie visible de la carte (sous le bandeau et la bulle, au-dessus des capsules)
+function cadrerTuto() {
+  const a = proj([-10, 45.5]), b = proj([6, 35.5]), top = hautVisible(), bas = estMobile() ? 100 : 120, Hv = H - top - bas;
+  const k = Math.min(W / (b[0] - a[0]), Hv / (b[1] - a[1])) * .8, cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+  allerA(d3.zoomIdentity.translate(W / 2 - k * cx, top + Hv / 2 - k * cy).scale(k), 900);
+}
+function sonar(on) {
+  let s = $('sonar');
+  if (!on) { if (s) s.remove(); return; }
+  if (!s) { s = document.createElement('div'); s.id = 'sonar'; $('scene').appendChild(s); }
+  placerSonar();
+}
+function placerSonar() {
+  const s = $('sonar'); if (!s || !TUTO) return;
+  const p = proj(TUTO.cible), tz = d3.zoomTransform(svg.node());
+  s.style.left = tz.applyX(p[0]) + 'px'; s.style.top = tz.applyY(p[1]) + 'px';
+}
+function finTuto(suiteDirecte) {
+  try { localStorage.setItem(CLE_TUTO, '1'); } catch (e) {}
+  const suite = suiteDirecte || (TUTO && TUTO.suite);
+  if (TUTO) INFO = TUTO.infoReel;
+  TUTO = null; sonar(false);
+  document.querySelectorAll('.tuto-focus').forEach(e => e.classList.remove('tuto-focus'));
+  if ($('tuto')) $('tuto').remove();
+  document.body.classList.remove('tuto'); document.body.classList.add('attente');
+  if (suite) suite();
+}
+
 // entre la fin de la bêta publique et la sortie : fenêtre « bientôt » qu'on ne peut pas fermer
 let BIENTOT = false;
 function afficherBientot() {
@@ -178,8 +257,11 @@ function initUI() {
   $('btTrad').onclick = () => { etat.trad = !etat.trad; afficherManche(true); };
   $('btFam').onclick = () => acheterIndice('famille');
   $('btNom').onclick = () => acheterIndice('nom');
-  $('btlang').onclick = () => { L = L === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('langtap-ui', L); } catch (e) {} textes(); if (BIENTOT || !JOURS) { if (BIENTOT) afficherBientot(); return; } afficherManche(true); if (etat.fini) majResultat(); };
-  $('btinfo').onclick = () => ouvrir(AIDE[L] + zoneTest(), 'btinfo');
+  $('btlang').onclick = () => { L = L === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('langtap-ui', L); } catch (e) {} textes(); if (BIENTOT || !JOURS) { if (BIENTOT) afficherBientot(); return; } afficherManche(true); if (etat.fini) majResultat(); if (TUTO) etapeTuto(TUTO.etape, true); };
+  $('btinfo').onclick = () => {
+    ouvrir(AIDE[L] + `<p><a href="#" id="revoirTuto">${t('revoirTuto')}</a></p>` + zoneTest(), 'btinfo');
+    $('revoirTuto').onclick = e => { e.preventDefault(); try { localStorage.removeItem(CLE_TUTO); } catch (x) {} location.reload(); };
+  };
   $('btstats').onclick = () => ouvrir(statsHTML(), 'btstats');
   $('btFermer').onclick = fermer; $('voile').onclick = fermer;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); });
@@ -230,6 +312,7 @@ function textes() {
 }
 
 function enteteJour() {
+  if (INFO && INFO.tuto) { $('numero').textContent = ''; $('mqNumero').textContent = ''; $('date').textContent = t('tutoTitre'); $('mqDate').textContent = ''; $('difficulte').textContent = ''; return; }
   const j = JOURS[jour], n = INFO.numero;
   $('numero').textContent = '#' + n; $('mqNumero').textContent = '#' + n;
   $('date').textContent = dateAffichee(j.date); $('mqDate').textContent = dateAffichee(j.date);
@@ -266,6 +349,7 @@ function demarrerJour(p) {
 }
 async function acheterIndice(type) {
   if (!etat || etat.fini || etat[type === 'famille' ? 'fam' : 'nom']) return;
+  if (INFO.tuto) { const z = TUTO.zone; if (type === 'famille') Object.assign(etat, { fam: true, famV: z.famille }); else Object.assign(etat, { nom: true, nomV: z }); return afficherManche(true); }
   $(type === 'famille' ? 'btFam' : 'btNom').disabled = true;
   try {
     const r = await api('/indice', { joueur: JOUEUR, manche: idx + 1, type });
@@ -345,7 +429,8 @@ function initCarte() {
   C.ctx = svg.node().getContext('2d');
   C.img = new Image(); C.img.onload = () => { C.motif = C.ctx.createPattern(C.img, 'no-repeat'); peindre(); }; C.img.src = 'assets/parchemin.jpg';
   zoom = d3.zoom().scaleExtent([1, ZOOM_MAX]).clickDistance(6).on('zoom', e => {
-    kZoom = e.transform.k; placerEtiquette(); peindre();
+    kZoom = e.transform.k; placerEtiquette(); placerSonar(); peindre();
+    if (TUTO && TUTO.etape === 1 && e.sourceEvent && ++TUTO.mvt > 30) etapeTuto(2);   // le joueur a bougé la carte
   });
   svg.call(zoom).on('dblclick.zoom', null);
   svg.on('click', clicCarte);
@@ -473,13 +558,14 @@ function vueInitiale() {
 }
 
 function clicCarte(e) {
-  if (!etat || etat.fini) return;
+  if (!etat || etat.fini || (TUTO && TUTO.etape < 3)) return;
   const [x, y] = d3.zoomTransform(svg.node()).invert(d3.pointer(e, svg.node())), ll = proj.invert([x, y]);
   if (!ll || !d3.geoContains({ type: 'Sphere' }, ll)) return;
   etat.clic = ll; poserClic(ll);
   const f = MONDE.features.find(f => d3.geoContains(f, ll));
   $('paysClic').textContent = f ? `${drapeau(f.properties.code)} ${nomPays(f)}` : t('mer'); placerEtiquette();
   $('btValider').disabled = false;
+  if (TUTO && TUTO.etape === 3) etapeTuto(4);
 }
 // l'étiquette du pays cliqué suit le point, avec un petit trait
 function placerEtiquette() {
@@ -515,7 +601,17 @@ function distanceZone(ll, z) {
 // le score est calculé par le serveur ; ici on envoie le clic et on affiche ce qu'il renvoie
 async function valider() {
   if (!etat.clic || etat.fini || etat.envoi) return;
-  const m = M(); etat.envoi = true; $('btValider').disabled = true;
+  const m = M();
+  if (INFO.tuto) {   // tutoriel : score calculé ici, rien n'est envoyé au serveur
+    const z = REV[idx] = TUTO.zone, ll = etat.clic, { d, proche } = distanceZone(ll, z);
+    const bp = z.bons_pays.find(c => PAYS[c] && d3.geoContains(PAYS[c], ll)) || null;
+    const pts = Math.round(m.points * Math.exp(-d / (bp ? CFG.distance_km.bon_pays : CFG.distance_km.hors_bons_pays)) * (1 - (etat.fam ? .25 : 0) - (etat.nom ? .5 : 0)));
+    etat.fini = true; etat.res = { d: Math.round(d), bp, pts, proche }; totalJour += pts;
+    $('actions').classList.add('cache'); $('resultat').classList.remove('cache');
+    majResultat(); majScore(); afficherManche(true); placerEtiquette(); dessinerReponse(true);
+    return etapeTuto(5);
+  }
+  etat.envoi = true; $('btValider').disabled = true;
   let r;
   try { r = await api('/reponse', { joueur: JOUEUR, manche: idx + 1, lon: +etat.clic[0].toFixed(4), lat: +etat.clic[1].toFixed(4) }); }
   catch (e) { etat.envoi = false; $('btValider').disabled = false; horsLigne(); return; }
