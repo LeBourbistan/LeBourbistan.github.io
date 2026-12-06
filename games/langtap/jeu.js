@@ -206,7 +206,7 @@ function etapeTuto(n, sansCadrage) {
 // amène l'Espagne dans la partie visible de la carte (sous le bandeau et la bulle, au-dessus des capsules)
 function cadrerTuto() {
   const a = proj([-10, 45.5]), b = proj([6, 35.5]), top = hautVisible(), bas = estMobile() ? 100 : 120, Hv = H - top - bas;
-  const k = Math.min(W / (b[0] - a[0]), Hv / (b[1] - a[1])) * .8, cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+  const k = Math.min(W / (b[0] - a[0]), Hv / (b[1] - a[1])) * .8, cx = versCopieProche((a[0] + b[0]) / 2, centreVue()), cy = (a[1] + b[1]) / 2;
   allerA(d3.zoomIdentity.translate(W / 2 - k * cx, top + Hv / 2 - k * cy).scale(k), 900);
 }
 function sonar(on) {
@@ -218,7 +218,7 @@ function sonar(on) {
 function placerSonar() {
   const s = $('sonar'); if (!s || !TUTO) return;
   const p = proj(TUTO.cible), tz = d3.zoomTransform(svg.node());
-  s.style.left = tz.applyX(p[0]) + 'px'; s.style.top = tz.applyY(p[1]) + 'px';
+  s.style.left = tz.applyX(versCopieProche(p[0], centreVue())) + 'px'; s.style.top = tz.applyY(p[1]) + 'px';
 }
 function finTuto(suiteDirecte) {
   try { localStorage.setItem(CLE_TUTO, '1'); } catch (e) {}
@@ -430,6 +430,23 @@ function majScore(instant) {
 
 // ---------- carte (rendu canvas : bien plus fluide que le SVG pour une carte détaillée) ----------
 // Les tracés sont projetés une seule fois (Path2D) ; à chaque image on ne fait qu'appliquer le zoom et redessiner.
+// Projection cylindrique de Patterson (bords droits) : la carte se raccorde à l'infini vers l'est et l'ouest
+const PK1 = 1.0148, PK2 = 0.23185, PK3 = -0.14499, PK4 = 0.02406, PYMAX = 1.790857183;
+function pattersonRaw(x, y) { const y2 = y * y; return [x, y * (PK1 + y2 * y2 * (PK2 + y2 * (PK3 + PK4 * y2)))]; }
+pattersonRaw.invert = (x, y) => {
+  y = Math.max(-PYMAX, Math.min(PYMAX, y));
+  let yc = y, d, i = 25;
+  do { const y2 = yc * yc; d = (yc * (PK1 + y2 * y2 * (PK2 + y2 * (PK3 + PK4 * y2))) - y) / (PK1 + y2 * y2 * (5 * PK2 + y2 * (7 * PK3 + 9 * PK4 * y2))); yc -= d; } while (Math.abs(d) > 1e-9 && --i > 0);
+  return [x, yc];
+};
+// largeur d'un tour du monde dans les coordonnées de la carte, et outils pour choisir la copie la plus proche
+const periode = () => C.sphere[1][0] - C.sphere[0][0];
+const ramener = x => C.sphere[0][0] + ((((x - C.sphere[0][0]) % periode()) + periode()) % periode());   // x dans la copie de base
+function versCopieProche(x, ref) { const P = periode(); return x + Math.round((ref - x) / P) * P; }      // x décalé d'un nombre de tours, au plus près de ref
+const centreVue = () => { const t = d3.zoomTransform(svg.node()); return (W / 2 - t.x) / t.k; };
+// projection d'un point en tenant compte d'une longitude au-delà de 180° (zone à cheval sur l'antiméridien)
+function projU([lon, lat]) { const n = Math.round(lon / 360), p = proj([lon - n * 360, lat]); return [p[0] + n * periode(), p[1]]; }
+
 const C = { ctx: null, dpr: 1, P: {}, lacs: [], motif: null, img: null, rep: null, clic: null, raf: 0, ombre: null };
 function initCarte() {
   svg = d3.select('#carte');                      // (nom historique : c'est un <canvas>)
@@ -449,7 +466,7 @@ function dessiner() {
   const box = $('scene').getBoundingClientRect(); W = Math.max(300, box.width); H = Math.max(200, box.height);
   C.dpr = Math.min(2, window.devicePixelRatio || 1);
   const cv = svg.node(); cv.width = Math.round(W * C.dpr); cv.height = Math.round(H * C.dpr);
-  proj = d3.geoNaturalEarth1().fitExtent([[8, 8], [W - 8, H - 8]], { type: 'Sphere' });
+  proj = d3.geoProjection(pattersonRaw).fitExtent([[8, 8], [W - 8, H - 8]], { type: 'Sphere' });
   path = d3.geoPath(proj);
   const P2 = g => new Path2D(path(g) || '');
   // les lacs sont des trous dans la terre (règle evenodd) : on voit la mer animée au travers
@@ -477,9 +494,9 @@ function mesurerHaut() {
   if (!C.ext) return;
   const ext = C.ext;
   HAUT = estMobile() ? Math.max(0, Math.min(H * .6, $('phrasesBloc').getBoundingClientRect().bottom - $('scene').getBoundingClientRect().top)) : 0;
-  kMin = Math.max(W / (ext[1][0] - ext[0][0]), (H - HAUT) / (ext[1][1] - ext[0][1]));
+  kMin = Math.max(W / periode(), (H - HAUT) / (ext[1][1] - ext[0][1]));   // jamais deux fois le même point à l'écran
   const kMax = Math.max(ZOOM_MAX * Math.max(1, LARGEUR_REF / W), kMin * 6);
-  zoom.extent([[0, HAUT], [W, H]]).translateExtent(ext).scaleExtent([kMin, kMax]);
+  zoom.extent([[0, HAUT], [W, H]]).translateExtent([[-1e9, ext[0][1]], [1e9, ext[1][1]]]).scaleExtent([kMin, kMax]);
 }
 // partie de la carte réellement dégagée en haut (sous le bandeau tel qu'il est affiché) : sert au cadrage de la réponse
 const hautVisible = () => Math.max(0, Math.min(H * .6, $('bandeau').getBoundingClientRect().bottom - $('scene').getBoundingClientRect().top));
@@ -505,7 +522,14 @@ function peindre() {
 function peindreMaintenant() {
   const ctx = C.ctx, t = d3.zoomTransform(svg.node()), k = t.k, d = C.dpr;
   ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H);
-  ctx.setTransform(d * k, 0, 0, d * k, d * t.x, d * t.y);
+  // copies visibles (une ou deux) : chaque copie est la même carte décalée d'un tour du monde
+  const P = periode(), b0 = C.sphere[0][0], x0 = -t.x / k, x1 = (W - t.x) / k;
+  for (let n = Math.floor((x0 - b0) / P); n <= Math.floor((x1 - b0) / P); n++) {
+    ctx.setTransform(d * k, 0, 0, d * k, d * (t.x + n * P * k), d * t.y);
+    peindreCopie(ctx, k);
+  }
+}
+function peindreCopie(ctx, k) {
   const plein = k * (C.sphere[1][0] - C.sphere[0][0]) >= SEUIL_DETAIL;
   const terre = plein ? C.P.terreFull : C.P.terreLite;
   const lw = px => px / k;
@@ -560,13 +584,14 @@ function redimensionner() {
 // vue de départ : le monde entier en paysage ; en portrait (mobile), zoom pour que la carte occupe la hauteur, centré sur l'Ancien Monde
 function vueInitiale() {
   const b = path.bounds({ type: 'Sphere' }), hs = b[1][1] - b[0][1];
-  const k = Math.max(kMin, W / (H - HAUT) >= 1.2 ? kMin : Math.min(3.2, ((H - HAUT) * 0.78) / hs)), [cx, cy] = proj(W / H >= 1.2 ? [10, 20] : [18, 22]);
+  const k = Math.max(kMin, W / (H - HAUT) >= 1.2 ? kMin : Math.min(3.2, ((H - HAUT) * 0.78) / hs)), [cx0, cy] = proj(W / H >= 1.2 ? [10, 20] : [18, 22]);
+  const cx = svg && d3.zoomTransform(svg.node()).k > 0 && C.sphere ? versCopieProche(cx0, centreVue()) : cx0;
   return zoom.constrain()(d3.zoomIdentity.translate(W / 2 - k * cx, HAUT + (H - HAUT) / 2 - k * cy).scale(k), [[0, HAUT], [W, H]], zoom.translateExtent());
 }
 
 function clicCarte(e) {
   if (!etat || etat.fini || (TUTO && TUTO.etape < 3)) return;
-  const [x, y] = d3.zoomTransform(svg.node()).invert(d3.pointer(e, svg.node())), ll = proj.invert([x, y]);
+  const [x, y] = d3.zoomTransform(svg.node()).invert(d3.pointer(e, svg.node())), ll = proj.invert([ramener(x), y]);
   if (!ll || !d3.geoContains({ type: 'Sphere' }, ll)) return;
   etat.clic = ll; poserClic(ll);
   const f = MONDE.features.find(f => d3.geoContains(f, ll));
@@ -578,7 +603,7 @@ function clicCarte(e) {
 function placerEtiquette() {
   const e = $('paysClic');
   if (!etat || !etat.clic || etat.fini) { e.classList.add('cache'); return; }
-  const [x0, y0] = proj(etat.clic), tz = d3.zoomTransform(svg.node()), x = tz.applyX(x0), y = tz.applyY(y0);
+  const p = proj(etat.clic), tz = d3.zoomTransform(svg.node()), x = tz.applyX(versCopieProche(p[0], centreVue())), y = tz.applyY(p[1]);
   e.classList.remove('cache');
   e.classList.toggle('gauche', x >= W - 170);
   e.style.left = x + 'px'; e.style.top = y + 'px';
@@ -654,12 +679,20 @@ function majResultat() {
 // cadrage après validation : on centre sur le milieu du segment clic → centre de la zone, et on zoome pour voir les deux
 function cadrer(z, anim = true) {
   const zone = { type: 'Feature', geometry: z.geometry };
-  const pts = etat.res.d === 0 ? path.bounds(zone) : (() => { const a = proj(etat.clic), c = proj(d3.geoCentroid(zone)); return [[Math.min(a[0], c[0]), Math.min(a[1], c[1])], [Math.max(a[0], c[0]), Math.max(a[1], c[1])]]; })();
+  let pts;
+  if (etat.res.d === 0) {   // emprise de la zone, y compris à cheval sur l'antiméridien
+    const gb = d3.geoBounds(zone), est = gb[1][0] < gb[0][0] ? gb[1][0] + 360 : gb[1][0];
+    const a = projU([gb[0][0], gb[1][1]]), b = projU([est, gb[0][1]]);
+    pts = [[a[0], a[1]], [b[0], b[1]]];
+  } else {                  // le clic et le centre de la zone, par le chemin le plus court
+    const a = proj(etat.clic), c0 = proj(d3.geoCentroid(zone)), c = [versCopieProche(c0[0], a[0]), c0[1]];
+    pts = [[Math.min(a[0], c[0]), Math.min(a[1], c[1])], [Math.max(a[0], c[0]), Math.max(a[1], c[1])]];
+  }
   // zone de la carte réellement visible : sans la carte de résultat (en bas sur mobile, à droite sur desktop)
   const res = $('resultat'), bas = W < 900 ? res.offsetHeight + 16 : 0, droite = W >= 900 ? res.offsetWidth + 24 : 0;
   const top = hautVisible(), Wv = W - droite, Hv = H - bas - top, marge = 0.62;
   const dx = Math.max(pts[1][0] - pts[0][0], 4), dy = Math.max(pts[1][1] - pts[0][1], 4);
-  const k = Math.max(kMin, Math.min(12, marge * Math.min(Wv / dx, Hv / dy))), cx = (pts[0][0] + pts[1][0]) / 2, cy = (pts[0][1] + pts[1][1]) / 2;
+  const k = Math.max(kMin, Math.min(12, marge * Math.min(Wv / dx, Hv / dy))), cx = versCopieProche((pts[0][0] + pts[1][0]) / 2, centreVue()), cy = (pts[0][1] + pts[1][1]) / 2;
   allerA(d3.zoomIdentity.translate(Wv / 2 - k * cx, top + Hv / 2 - k * cy).scale(k), anim ? 800 : 0);
 }
 // un seul mouvement de caméra à la fois : chaque déplacement programmé interrompt le précédent
