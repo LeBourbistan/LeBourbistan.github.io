@@ -15,7 +15,7 @@ const T = {
     partager: 'Partager', copie: 'Copié !', rejouer: 'Rejouer (bêta : nouveau joueur)',
     rang: (r, n) => `${r}${r === 1 ? 'er' : 'e'} sur ${n} joueurs du jour`, mieuxQue: p => `mieux que ${p} % d'entre eux`, premier: 'Premier à finir la partie du jour !',
     horsLigne: 'Impossible de joindre le serveur LangTap. Vérifie ta connexion et réessaie.', reessayer: 'Réessayer', oups: 'Oups',
-    jourBeta: 'jour de la bêta',
+    jourBeta: 'jour de la bêta', camPos: 'Caméra en haut ou en bas',
     tutoTitre: 'Tutoriel', tutoPasser: 'Passer le tutoriel', tutoSuivant: 'Suivant', tutoGo: 'C’est parti !', revoirTuto: 'Revoir le tutoriel',
     tuto1: 'Bienvenue dans LangTap ! Fais glisser la carte et zoome pour prendre tes repères.',
     tuto2: 'Voici une phrase mystère. Ton but : trouver où sa langue est parlée. Celle-ci, c’est du <strong>catalan</strong>.',
@@ -41,7 +41,7 @@ const T = {
     partager: 'Share', copie: 'Copied!', rejouer: 'Replay (beta: new player)',
     rang: (r, n) => `${r}${[, 'st', 'nd', 'rd'][(r % 100 - 20) % 10] || [, 'st', 'nd', 'rd'][r % 100] || 'th'} of today's ${n} players`, mieuxQue: p => `better than ${p}% of them`, premier: 'First to finish today’s game!',
     horsLigne: 'Could not reach the LangTap server. Check your connection and try again.', reessayer: 'Retry', oups: 'Oops',
-    jourBeta: 'beta day',
+    jourBeta: 'beta day', camPos: 'Camera at the top or bottom',
     tutoTitre: 'Tutorial', tutoPasser: 'Skip tutorial', tutoSuivant: 'Next', tutoGo: 'Let’s go!', revoirTuto: 'Replay the tutorial',
     tuto1: 'Welcome to LangTap! Drag the map and zoom in to get your bearings.',
     tuto2: 'This is a mystery sentence. Your goal: find where its language is spoken. This one is <strong>Catalan</strong>.',
@@ -284,6 +284,13 @@ function initUI() {
   $('phPrec').onclick = () => { phIdx = (phIdx + M().phrases.length - 1) % M().phrases.length; montrerPhrase(); };
   $('phSuiv').onclick = () => { phIdx = (phIdx + 1) % M().phrases.length; montrerPhrase(); };
   $('btquitterSocial').onclick = () => modeSocial(false);
+  // caméra en bas (défaut : la zone que la légende de l'appli recouvre de toute façon) ou en haut ; choix mémorisé
+  $('btcamPos').onclick = () => {
+    const bas = !document.body.classList.contains('cam-bas');
+    document.body.classList.toggle('cam-bas', bas);
+    try { localStorage.setItem('langtap-cam', bas ? 'bas' : 'haut'); } catch (e) {}
+    setTimeout(redimensionner, 60);
+  };
   // la carte se redessine dès que la scène change de taille (polices chargées, phrases longues, rotation, mode réseaux)
   if (document.fonts) document.fonts.ready.then(() => placerValider());   // largeur du libellé exacte une fois les polices chargées
   const ro = new ResizeObserver(() => { clearTimeout(window._rz); window._rz = setTimeout(redimensionner, 80); }); ro.observe($('scene')); ro.observe($('bandeau'));
@@ -307,7 +314,7 @@ function textes() {
   $('mInfo').textContent = t('infos'); $('mStats').textContent = t('stats'); $('mLang').textContent = L === 'fr' ? '🇬🇧' : '🇫🇷'; $('mLang').title = t('autreLangue'); $('mSocial').title = t('social');
   // libellé + coche : la coche remplace le libellé quand le bouton est trop étroit (petits écrans)
   $('btValider').innerHTML = `<span class="lbl">${t('valider')}</span><svg class="coche" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4.5,12.5 9.5,17.5 19.5,6.5"/></svg>`;
-  $('btValider').setAttribute('aria-label', t('valider')); requestAnimationFrame(placerValider); $('btquitterSocial').title = t('quitter');
+  $('btValider').setAttribute('aria-label', t('valider')); requestAnimationFrame(placerValider); $('btquitterSocial').title = t('quitter'); $('btcamPos').title = t('camPos');
   if (jour != null) enteteJour();
 }
 
@@ -730,6 +737,8 @@ function statsHTML() {
 let flux = null;
 async function modeSocial(on) {
   document.body.classList.toggle('social', on);
+  let pos = 'bas'; try { pos = localStorage.getItem('langtap-cam') || 'bas'; } catch (e) {}
+  document.body.classList.toggle('cam-bas', on && pos === 'bas');
   if (on) {
     $('webcamMsg').textContent = '';
     try { flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }); $('video').srcObject = flux; }

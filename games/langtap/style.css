@@ -318,3 +318,12 @@ body.tuto #btSuivant, body.tuto #sousTitre .sep { display: none; }
 @keyframes sonar { from { transform: scale(1); opacity: .9; } to { transform: scale(4.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tuto-focus, #sonar::before, #sonar::after { animation: none; } }
 #btmenu.tuto-focus { border-radius: 10px; }
+
+/* mode réseaux : caméra en bas (défaut), dans la zone recouverte par la légende de l'appli ; une marge en haut garde la marque sous les onglets */
+body.social.cam-bas #app { grid-template-rows: 7dvh auto 1fr 30dvh; grid-template-areas: '.' 'marque' 'jeu' 'cam'; }
+body.social.cam-bas #webcam { margin: 0 12px 12px; }
+body.social.cam-bas #marque { margin-top: 0; }
+#btcamPos { display: none; position: absolute; top: 10px; left: 10px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; font-size: 17px; color: #fff; background: rgba(0,0,0,.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+body.social #btcamPos { display: block; }
+/* caméra en bas : Valider s'arrête avant la colonne d'icônes de l'appli (j'aime, commentaires, partage) */
+body.social.cam-bas #actions { right: calc(16% + 4px); }
